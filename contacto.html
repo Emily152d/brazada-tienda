@@ -37,14 +37,16 @@
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
   ::placeholder{color:var(--muted);opacity:1}p{text-wrap:pretty}.navlinks a{padding-block:12px}.footer-links a{display:inline-block;padding-block:8px}.panel:has(>.tabs){border:0;background:transparent;padding:0}.due-card h2{margin:0;font-size:1.45rem}.pf-item{border-bottom:1px solid var(--line);padding:10px 0}.pf-item summary{cursor:pointer;padding:8px 0}.pf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}.pf-grid label{display:grid;gap:5px;font-size:.85rem;font-weight:600}.pf-wide{grid-column:1/-1}.product-form input:not([type=checkbox]),.product-form select,.product-form textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);color:var(--ink);font:inherit;font-weight:400}.pf-checks{display:flex;flex-wrap:wrap;gap:18px;margin:14px 0}@media(max-width:600px){.pf-grid{grid-template-columns:1fr}}.pkgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.pkg{position:relative;border-radius:22px;padding:22px;color:#fff;background:#3288CC;overflow:hidden}.pkg-8{background:var(--lila)}.pkg-12{background:#2F41A0}.pkg::after{content:"";position:absolute;inset:auto 0 0;height:22px;opacity:.35;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14'%3E%3Cpath d='M0 7c6-6 18-6 24 0s18 6 24 0' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") repeat-x}.pkg-badge{display:inline-grid;place-items:center;width:54px;height:54px;border-radius:16px;background:var(--rosa);border:4px solid #fff;font:800 1.5rem var(--display)}.pkg h3{font-family:var(--serif);font-style:italic;font-size:1.6rem;margin:12px 0}.pkg ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pkg li{display:flex;justify-content:space-between;gap:10px;background:rgba(255,255,255,.16);border-radius:12px;padding:10px 12px}.pkg strong{font-size:1.1rem}.aquafit{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:center;border-radius:26px;padding:clamp(20px,4vw,40px);background:var(--rosa-soft)}.aquafit h2{margin:10px 0}.aquafit p{color:var(--muted)}.af-list{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:10px}.af-list li{background:var(--surface);color:var(--rosa-ink);border-radius:999px;padding:10px 16px;font-weight:700}.policies{display:grid;gap:10px}.policy{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:4px 18px}.policy summary{cursor:pointer;font-weight:700;padding:12px 0;display:flex;gap:10px;align-items:center}.policy summary span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--lila-soft);color:var(--lila-ink);font-size:.85rem}.policy p{color:var(--muted);margin:0 0 12px}@media(max-width:720px){.pkgs,.aquafit{grid-template-columns:1fr}}.rec-box{display:grid;grid-template-columns:1fr 1.2fr;gap:28px;border:1px solid var(--line);border-radius:26px;background:var(--surface);padding:clamp(18px,4vw,36px);box-shadow:var(--shadow)}.rec-intro h2{margin:10px 0}.rec-intro p{color:var(--muted)}.rec-form{display:grid;gap:12px}.rec-form textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:10px 12px;font:inherit}.rec-row{display:grid;grid-template-columns:1fr 120px;gap:12px}.rec-result:empty{display:none}.rec-card{border-radius:18px;background:var(--lila-soft);padding:16px}.rec-card h3{margin:0 0 4px;font-size:1.2rem}.rec-card .price{font-size:1.4rem;font-weight:700;color:var(--lila-ink);margin:0}.rec-card p{margin:8px 0}.rec-err{color:var(--bad);margin:0}@media(max-width:720px){.rec-box{grid-template-columns:1fr}.rec-row{grid-template-columns:1fr 1fr}}.contact-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:28px;align-items:start}.contact-side{display:grid;gap:12px}.contact-side .card p{margin:4px 0}.field textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:10px 12px;font:inherit;resize:vertical}.sent{border-radius:18px;background:var(--ok-soft);color:var(--ok);padding:16px;font-weight:600}.form-note{font-size:.82rem;color:var(--muted);margin:0}@media(max-width:720px){.contact-grid{grid-template-columns:1fr}}</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
+  <link rel="stylesheet" href="assets/usabilidad.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
   <aside class="announcement" aria-label="Aviso">Clases de natación · Pago por SINPE Móvil · Costa Rica</aside>
   <header class="header"><div class="wrap navrow">
     <a class="brand" href="index.html" aria-label="Emily Natación, tienda"><picture><source srcset="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily-blanco.webp" media="(prefers-color-scheme: dark)"><img src="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily.webp" width="758" height="384" alt="Emily Natación"></picture></a>
-    <nav class="navlinks" aria-label="Navegación principal"><a href="index.html">Tienda</a><a href="clases.html">Clases</a><a href="entrenadora.html">La profe</a><a href="contacto.html">Contacto</a><a href="https://www.instagram.com/emily.natacion" target="_blank" rel="noopener">Instagram</a></nav>
+    <nav class="navlinks" aria-label="Navegación principal"><a href="index.html">Tienda</a><a href="clases.html">Clases</a><a href="entrenadora.html">La profe</a><a href="contacto.html" aria-current="page">Contacto</a><a href="https://www.instagram.com/emily.natacion" target="_blank" rel="noopener">Instagram</a></nav>
   </div></header>
-  <main id="main" class="wrap">
+  <main id="main" tabindex="-1" class="wrap">
     <section class="hero"><div><h1>Hablemos de tu <em>próxima brazada</em></h1><p class="hero-copy">¿Dudas sobre clases, paquetes, Aqua Fit o tallas? Dejale un mensaje a la profe Emily y te responde lo antes posible.</p></div></section>
     <section class="content-section" style="padding-top:0"><div class="contact-grid">
       <div class="contact-side">
@@ -53,12 +55,12 @@
       </div>
       <form class="panel" id="contact-form" novalidate>
         <div class="form-grid">
-          <div class="field"><label for="cf-nombre">Nombre</label><input id="cf-nombre" name="nombre" required maxlength="100" autocomplete="name"><p class="error" id="e-nombre"></p></div>
-          <div class="field"><label for="cf-tel">Teléfono</label><input id="cf-tel" name="telefono" inputmode="tel" maxlength="30" autocomplete="tel" placeholder="8888-8888"><p class="error" id="e-telefono"></p></div>
-          <div class="field"><label for="cf-correo">Correo (opcional)</label><input id="cf-correo" name="correo" type="email" maxlength="255" autocomplete="email"><p class="error" id="e-correo"></p></div>
+          <div class="field"><label for="cf-nombre">Nombre</label><input id="cf-nombre" name="nombre" aria-describedby="e-nombre" required maxlength="100" autocomplete="name"><p class="error" id="e-nombre"></p></div>
+          <div class="field"><label for="cf-tel">Teléfono</label><input id="cf-tel" name="telefono" aria-describedby="e-telefono" inputmode="tel" maxlength="30" autocomplete="tel" placeholder="8888-8888"><p class="error" id="e-telefono"></p></div>
+          <div class="field"><label for="cf-correo">Correo (opcional)</label><input id="cf-correo" name="correo" aria-describedby="e-correo" type="email" maxlength="255" autocomplete="email"><p class="error" id="e-correo"></p></div>
           <div class="field"><label for="cf-motivo">Motivo</label><select id="cf-motivo" name="motivo"><option>Clases</option><option>Paquetes</option><option>Aqua Fit</option><option>Tienda</option><option>Otro</option><option>Lista de espera</option></select></div>
         </div>
-        <div class="field" style="margin-top:14px"><label id="cf-msg-label" for="cf-msg">Mensaje</label><textarea id="cf-msg" name="mensaje" required maxlength="1500"></textarea><p class="error" id="e-mensaje"></p></div>
+        <div class="field" style="margin-top:14px"><label id="cf-msg-label" for="cf-msg">Mensaje</label><textarea id="cf-msg" name="mensaje" aria-describedby="e-mensaje" required maxlength="1500"></textarea><p class="error" id="e-mensaje"></p></div>
         <p class="form-note" id="cf-note">Dejá un teléfono o un correo para que la profe pueda responderte.</p>
         <p style="margin-top:14px"><button class="btn btn-lila" type="submit">Enviar mensaje</button></p>
         <div id="cf-out" aria-live="polite"></div>
@@ -73,6 +75,7 @@
   const topic=f.elements.motivo,button=f.querySelector('button[type="submit"]');
   const waitlist=()=>topic.value==="Lista de espera";
   function updateTopic(){
+    document.querySelector('label[for="cf-nombre"]').textContent=waitlist()?"Nombre de la persona adulta":"Nombre";
     document.getElementById("cf-msg-label").textContent=waitlist()?"Disponibilidad horaria":"Mensaje";
     document.getElementById("cf-msg").placeholder=waitlist()?"Ej. martes después de las 4 p. m.":"";
     document.getElementById("cf-note").textContent=waitlist()?"Dejá los datos de contacto de la persona adulta. Emily te escribirá cuando tenga un horario para ofrecerte.":"Dejá un teléfono o un correo para que la profe pueda responderte.";
@@ -82,25 +85,42 @@
     topic.value="Lista de espera";
     document.querySelector(".hero h1").textContent="Lista de espera para clases";
     document.querySelector(".hero-copy").textContent="Contanos en qué horarios podés asistir y cómo contactarte cuando se abra un cupo.";
-    document.querySelector('label[for="cf-nombre"]').textContent="Nombre de la persona adulta";
   }
   topic.addEventListener("change",updateTopic);
   updateTopic();
-  f.addEventListener("submit",async e=>{e.preventDefault();out.innerHTML="";out.className="";const d=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,String(v).trim()]));const err={};
+  f.addEventListener("submit",async e=>{e.preventDefault();if(button.disabled)return;out.innerHTML="";out.className="";const d=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,String(v).trim()]));const err={};
     if(!d.nombre)err.nombre="Escribí tu nombre.";if(d.telefono&&!/^[0-9+\-\s()]{8,30}$/.test(d.telefono))err.telefono="Revisá el teléfono.";
     if(d.correo&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo))err.correo="Revisá el correo.";if(!d.telefono&&!d.correo)err.telefono="Dejá un teléfono o un correo.";
     if(!d.mensaje)err.mensaje=waitlist()?"Indicá en qué horarios podés asistir.":"Escribí tu mensaje.";
-    ["nombre","telefono","correo","mensaje"].forEach(k=>document.getElementById("e-"+k).textContent=err[k]||"");if(Object.keys(err).length)return;
-    const btn=f.querySelector("button");btn.disabled=true;btn.textContent="Enviando…";
-    const {error}=await sb.from("contact_messages").insert({nombre:d.nombre,telefono:d.telefono||null,correo:d.correo||null,motivo:d.motivo,mensaje:d.mensaje});
-    btn.disabled=false;updateTopic();
-    if(error){out.innerHTML='<p class="error">No pudimos enviar el mensaje. Escribile a la profe por WhatsApp al 8330-7672.</p>';return}
+    const fields=["nombre","telefono","correo","mensaje"];
+    for(const name of fields){
+      document.getElementById("e-"+name).textContent=err[name]||"";
+      f.elements[name].setAttribute("aria-invalid",String(Boolean(err[name])));
+    }
+    const first=fields.find(name=>err[name]);
+    if(first){out.textContent="Revisá los campos indicados.";f.elements[first].focus();return;}
+    button.disabled=true;
+    const controls=Array.from(f.elements).filter(control=>!control.disabled);
+    controls.forEach(control=>control.disabled=true);
+    out.textContent="Enviando…";
+    try{
+      const {error}=await sb.from("contact_messages").insert({nombre:d.nombre,telefono:d.telefono||null,correo:d.correo||null,motivo:d.motivo,mensaje:d.mensaje});
+      if(error)throw error;
+    }catch{
+      out.innerHTML='<p class="error">No pudimos enviar el mensaje. Intentá otra vez o <a href="https://wa.me/50683307672">escribile a Emily por WhatsApp</a>.</p>';
+      return;
+    }finally{
+      controls.forEach(control=>control.disabled=false);
+      button.disabled=false;
+      updateTopic();
+      if(out.querySelector(".error"))button.focus();
+    }
     const waiting=waitlist();
     f.reset();
     if(waiting)topic.value="Lista de espera";
     updateTopic();
     out.textContent=waiting?"¡Ya estás en la lista de espera! Emily te contactará si se abre un cupo compatible.":"¡Mensaje enviado! La profe Emily te va a responder pronto.";
-    out.className="sent";});})();
+    out.className="sent";out.tabIndex=-1;out.focus();});})();
   </script>
 </body>
 </html>

@@ -48,13 +48,15 @@
     footer { border-top:1px solid var(--line); color:var(--muted); }
     @media (max-width:660px) { .hero,.options { grid-template-columns:1fr; } .brand-panel { min-height:175px; } }
   </style>
+  <link rel="stylesheet" href="assets/usabilidad.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
   <header><div class="wrap">
     <a href="index.html"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily-blanco.webp"><img width="758" height="384" alt="Emily Natación, inicio" src="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily.webp"></picture></a>
-    <nav aria-label="Principal"><a href="clases.html">Clases</a><a href="index.html#tienda">Tienda</a><a href="contacto.html">Contacto</a></nav>
+    <nav aria-label="Navegación principal"><a href="index.html#tienda">Tienda</a><a href="clases.html">Clases</a><a href="entrenadora.html" aria-current="page">La profe</a><a href="contacto.html">Contacto</a></nav>
   </div></header>
-  <main class="wrap">
+  <main id="main" tabindex="-1" class="wrap">
     <section class="hero">
       <div>
         <p class="eyebrow">Entrenadora de natación en Costa Rica</p>

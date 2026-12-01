@@ -1,0 +1,17 @@
+.skip-link {
+  position: fixed;
+  top: .5rem;
+  left: .5rem;
+  z-index: 100;
+  padding: .65rem 1rem;
+  background: var(--surface, white);
+  color: var(--ink, #261833);
+  border: 2px solid currentColor;
+  border-radius: .5rem;
+  transform: translateY(calc(-100% - 1rem));
+}
+
+.skip-link:focus { transform: none; }
+nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: .25em; }
+[tabindex="-1"]:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+[aria-invalid="true"] { outline: 1px solid currentColor; }
