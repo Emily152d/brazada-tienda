@@ -201,8 +201,8 @@
   async function loadAdminProducts(){state.adminProducts=await result(sb.from("products").select("*").order("orden"))}
   function productsAdminView(){const ps=state.adminProducts||[],cats=[["gafas","Gafas"],["gorras","Gorras"],["entrenamiento","Entrenamiento"],["trajes","Trajes de baño"],["accesorios","Accesorios"]],paras=["Niños","Adultos","Todos"],tags=[["","Sin etiqueta"],["recomendado","Recomendado por la profe"],["nuevo","Nuevo"],["ultimas","Últimas unidades"]],dib=[["gafas","Gafas"],["gorra","Gorra"],["tabla","Tabla"],["pullbuoy","Pull buoy"],["manoplas","Manoplas"],["aletas","Aletas"],["traje","Traje enterizo"],["jammer","Jammer"],["boxer","Bóxer"],["trajenina","Traje de niña"],["tapones","Tapones"],["toalla","Toalla"],["bolso","Bolso"],["kit","Kit"]];
     const sel=(name,opts,val)=>`<select name="${name}">${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return`<option value="${escapeHTML(v)}"${v===(val??"")?" selected":""}>${escapeHTML(l)}</option>`}).join("")}</select>`;
-    const form=(p,isNew)=>`<form class="product-form" data-id="${isNew?"":escapeHTML(p.id)}"><div class="pf-grid"><label>Nombre<input name="nombre" required value="${escapeHTML(p.nombre||"")}"></label><label>Precio (₡)<input name="precio" type="number" min="0" step="100" required value="${p.precio??""}"></label><label>Categoría${sel("cat",cats,p.cat)}</label><label>Para${sel("para",paras,p.para||"Todos")}</label><label>Etiqueta${sel("tag",tags,p.tag||"")}</label><label>Dibujo${sel("dibujo",dib,p.dibujo||"kit")}</label><label class="pf-wide">Frase corta<input name="corto" value="${escapeHTML(p.corto||"")}"></label><label class="pf-wide">Descripción<textarea name="descripcion" rows="3">${escapeHTML(p.descripcion||"")}</textarea></label><label class="pf-wide">La profe dice (opcional)<input name="profe" value="${escapeHTML(p.profe||"")}"></label><label>Colores (separados por coma)<input name="colores" required value="${escapeHTML((p.colores||[]).join(", "))}"></label><label>Tallas (separadas por coma; vacío si no aplica)<input name="tallas" value="${escapeHTML((p.tallas||[]).join(", "))}"></label><label>Nombre de la talla<input name="talla_nombre" value="${escapeHTML(p.talla_nombre||"Talla")}"></label><label class="pf-wide">Detalles (uno por línea)<textarea name="detalles" rows="3">${escapeHTML((p.detalles||[]).join("\n"))}</textarea></label></div><div class="pf-checks"><label class="radio-row"><input type="checkbox" name="agotado"${p.agotado?" checked":""}><span>Agotado</span></label><label class="radio-row"><input type="checkbox" name="activo"${p.activo!==false?" checked":""}><span>Visible en la tienda</span></label></div><button class="btn btn-lila">${isNew?"Agregar producto":"Guardar cambios"}</button></form>`;
-    return`<p class="home-note">Los cambios se ven en la tienda al recargarla. Colores disponibles: Lila, Celeste, Rosa, Negro, Blanco, Amarillo, Plateado, Azul, Transparente, Coral y Turquesa; para dos colores escribí por ejemplo "Negro/Lila".</p><details class="pf-item"><summary><strong>Agregar un producto nuevo</strong></summary>${form({},true)}</details>${ps.map(p=>`<details class="pf-item"><summary><strong>${escapeHTML(p.nombre)}</strong> · ${money(p.precio)}${p.agotado?' · <span class="status status-vencido">Agotado</span>':""}${p.activo?"":' · <span class="status status-pendiente">Oculto</span>'}</summary>${form(p,false)}</details>`).join("")||'<p class="empty">Todavía no hay productos.</p>'}`}
+    const form=(p,isNew)=>`<form class="product-form" data-id="${isNew?"":escapeHTML(p.id)}"><div class="pf-grid"><label>Nombre<input name="nombre" required value="${escapeHTML(p.nombre||"")}"></label><label>Precio (₡)<input name="precio" type="number" min="0" step="100" required value="${p.precio??""}"></label><label>Categoría${sel("cat",cats,p.cat)}</label><label>Para${sel("para",paras,p.para||"Todos")}</label><label>Etiqueta${sel("tag",tags,p.tag||"")}</label><label>Dibujo${sel("dibujo",dib,p.dibujo||"kit")}</label><label class="pf-wide">Frase corta<input name="corto" value="${escapeHTML(p.corto||"")}"></label><label class="pf-wide">Descripción<textarea name="descripcion" rows="3">${escapeHTML(p.descripcion||"")}</textarea></label><label class="pf-wide">La profe dice (opcional)<input name="profe" value="${escapeHTML(p.profe||"")}"></label><label>Colores (separados por coma)<input name="colores" required value="${escapeHTML((p.colores||[]).join(", "))}"></label><label>Tallas (separadas por coma; vacío si no aplica)<input name="tallas" value="${escapeHTML((p.tallas||[]).join(", "))}"></label><label>Nombre de la talla<input name="talla_nombre" value="${escapeHTML(p.talla_nombre||"Talla")}"></label><label class="pf-wide">Detalles (uno por línea)<textarea name="detalles" rows="3">${escapeHTML((p.detalles||[]).join("\n"))}</textarea></label></div><div class="pf-checks"><label class="radio-row"><input type="checkbox" name="agotado"${p.agotado?" checked":""}><span>Agotado</span></label><label class="radio-row"><input type="checkbox" name="activo"${p.activo===true?" checked":""}><span>Visible en la tienda</span></label></div><button class="btn btn-lila">${isNew?"Guardar producto":"Guardar cambios"}</button></form>`;
+    return`<p class="home-note">Los productos nuevos se guardan como borrador. Marcá «Visible en la tienda» cuando estén listos. Colores disponibles: Lila, Celeste, Rosa, Negro, Blanco, Amarillo, Plateado, Azul, Transparente, Coral y Turquesa; para dos colores escribí por ejemplo "Negro/Lila".</p><details class="pf-item"><summary><strong>Agregar un producto nuevo</strong></summary>${form({},true)}</details>${ps.map(p=>`<details class="pf-item"><summary><strong>${escapeHTML(p.nombre)}</strong> · ${money(p.precio)}${p.agotado?' · <span class="status status-vencido">Agotado</span>':""}${p.activo?"":' · <span class="status status-pendiente">Borrador</span>'}</summary>${form(p,false)}</details>`).join("")||'<p class="empty">Todavía no hay productos.</p>'}`}
   async function loadAdminAgenda(){
     const day=dateKey(agendaDate),start=localISO(day,"00:00"),end=localISO(dateKey(addDays(fromKey(day),1)),"00:00");
     const [bookings,rain]=await Promise.all([
@@ -211,7 +211,7 @@
     ]);
     const ids=[...new Set([...bookings,...rain].map(b=>b.student_id))];
     const students=ids.length?await result(sb.from("students").select("*").in("id",ids)):[];
-    const accounts=[...new Set(students.map(s=>s.account_id))];
+    const accounts=[...new Set(students.map(s=>s.account_id).filter(Boolean))];
     state.adminUsers=accounts.length?await result(sb.from("profiles").select("*").in("id",accounts)):[];
     state.bookings=bookings;
     state.rainBookings=rain;
@@ -233,7 +233,7 @@
     }).join("");
     return `<section style="margin-bottom:24px"><h2>Por reprogramar por lluvia</h2><div class="list">${cards}</div></section>`;
   }
-  async function loadAdminStudents(){const profiles=await result(sb.from("profiles").select("*").eq("role","alumno").order("created_at"));const ids=profiles.map(p=>p.id);const students=ids.length?await result(sb.from("students").select("*").in("account_id",ids).order("created_at")):[];const payments=ids.length?await result(sb.from("payments").select("*").in("account_id",ids).order("year",{ascending:false}).order("month",{ascending:false})):[];state.adminUsers=profiles;state.students=students.map(s=>({...s,accountId:s.account_id,isSelf:s.is_self}));state.adminPayments=payments.map(paymentModel)}
+  async function loadAdminStudents(){const profiles=await result(sb.from("profiles").select("*").eq("role","alumno").order("created_at"));const ids=profiles.map(p=>p.id);const students=await result(sb.from("students").select("*").order("created_at"));const payments=ids.length?await result(sb.from("payments").select("*").in("account_id",ids).order("year",{ascending:false}).order("month",{ascending:false})):[];state.adminUsers=profiles;state.students=students.map(s=>({...s,accountId:s.account_id,isSelf:s.is_self}));state.adminPayments=payments.map(paymentModel)}
   async function loadAdminPayments(){const ps=await result(sb.from("payments").select("*").order("year",{ascending:false}).order("month",{ascending:false}));const ids=[...new Set(ps.map(p=>p.account_id))];const profiles=ids.length?await result(sb.from("profiles").select("*").in("id",ids)):[];state.adminPayments=ps.map(paymentModel);state.adminUsers=profiles}
   function agendaOccurrences(){
     const available=selfServiceOpen?genOccurrences(agendaDate,0,true):[];
@@ -258,7 +258,41 @@
     if(payment.status==="en revisión")return "<p>Reportado por WhatsApp</p>";
     return "";
   }
-  function panelView(tab="agenda"){const agenda=tab==="agenda"?agendaOccurrences():[];const users=state.adminUsers.filter(x=>x.role==="alumno"),payments=state.adminPayments,month=crNow().getUTCMonth()+1,year=crNow().getUTCFullYear(),mp=payments.filter(p=>p.month===month&&p.year===year),collected=mp.filter(p=>p.status==="pagado").reduce((n,p)=>n+p.amount,0),pending=mp.filter(p=>p.status==="pendiente"||p.status==="en revisión").reduce((n,p)=>n+p.amount,0),overdue=mp.filter(p=>p.status==="vencido").reduce((n,p)=>n+p.amount,0);return`<section class="hero"><div><h1>${currentUser()?.role==="soporte"?"Panel de soporte":"Tu espacio de trabajo"}</h1><p class="hero-copy">Agenda, alumnos, pagos y productos de la tienda.</p><p><a class="btn btn-agua" href="solicitudes.html">Ver solicitudes, mensajes y pedidos</a></p></div></section><section class="content-section"><div class="panel"><div class="tabs" role="tablist" aria-label="Secciones"><button role="tab" data-action="panel-tab" data-tab="agenda" aria-selected="${tab==="agenda"}">Agenda</button><button role="tab" data-action="panel-tab" data-tab="alumnos" aria-selected="${tab==="alumnos"}">Alumnos</button><button role="tab" data-action="panel-tab" data-tab="pagos" aria-selected="${tab==="pagos"}">Pagos</button><button role="tab" data-action="panel-tab" data-tab="productos" aria-selected="${tab==="productos"}">Productos</button></div>${tab==="agenda"?`${rainPanel()}<div class="agenda-controls"><button class="icon-btn" data-action="agenda-shift" data-delta="-1">←</button><h2>${dateLabel(agendaDate,true)}</h2><button class="icon-btn" data-action="agenda-shift" data-delta="1">→</button></div><p><button class="btn btn-lila" data-action="open-schedule">Agendar clase</button></p><div class="list">${agenda.map(o=>{const list=allBookings(o),reserved=list.find(b=>b.status==="reservada");return`<article class="card"><h3>${escapeHTML(o.time)} · ${escapeHTML(CLASES[o.type].nombre)}</h3><p>${list.length} ${list.length===1?"persona":"personas"} · ${classLocation(o.type)}</p>${classForecast(o)}${reserved?`<p><button class="copy-btn" data-action="rain-start" data-id="${escapeHTML(reserved.id)}">Suspender por lluvia</button></p>`:""}${list.map(b=>{const s=state.students.find(x=>x.id===b.student_id),owner=state.adminUsers.find(x=>x.id===s?.account_id);return s?`<div class="student-line"><span><strong>${escapeHTML(s.name)}</strong> · ${escapeHTML(s.age)}<br><span class="muted">${escapeHTML(owner?.name||"")} · <a href="https://wa.me/${waPhone(owner?.phone)}" target="_blank" rel="noopener">${escapeHTML(owner?.phone||"")}</a></span></span>${attendanceControls(b,o)}</div>`:""}).join("")||'<p class="muted">Sin reservas.</p>'}</article>`}).join("")||'<p class="empty">No hay clases en esta fecha.</p>'}</div>`:tab==="productos"?productsAdminView():tab==="alumnos"?`<div class="scroll-table"><table><thead><tr><th>Titular</th><th>Alumnos</th><th>Paquete</th><th>Próximo pago</th><th>Teléfono</th></tr></thead><tbody>${users.map(u=>{const ss=state.students.filter(s=>s.account_id===u.id),up=state.adminPayments.filter(x=>x.account_id===u.id&&x.status!=="pagado").sort((a,b)=>a.dueDate.localeCompare(b.dueDate)),p=up.find(x=>x.status==="vencido")||up[0]||{status:"al día"};return`<tr><td>${escapeHTML(u.name)}<br><span class="muted">${escapeHTML(u.email)}</span></td><td>${ss.map(s=>escapeHTML(s.name)).join(", ")||"—"}</td><td>${enrollmentForm(u)}</td><td><span class="status status-${escapeHTML((p?.status||"pendiente").replace(/\s+/g,"-"))}">${escapeHTML(capitalize(p?.status||"pendiente"))}</span></td><td><a href="https://wa.me/${waPhone(u.phone)}" target="_blank" rel="noopener">${escapeHTML(u.phone||"")}</a></td></tr>`}).join("")}</tbody></table></div>`:`<div class="chips"><span class="chip">Cobrado este mes: ${money(collected)}</span><span class="chip">Pendiente: ${money(pending)}</span><span class="chip">Vencido: ${money(overdue)}</span></div><h2 style="margin-top:24px">Pagos por revisar</h2><div class="list">${payments.filter(p=>p.status==="en revisión"||p.status==="vencido"||p.status==="pendiente"&&p.receipt_review_note).sort((a,b)=>(a.status==="en revisión"?0:1)-(b.status==="en revisión"?0:1)).map(p=>{const owner=state.adminUsers.find(u=>u.id===p.account_id);return`<article class="booking-card"><div><h3>${escapeHTML(owner?.name||"Cuenta")} · ${escapeHTML(p.period)}</h3><p>${money(p.amount)} · vence ${titleDate(p.dueDate)}</p><span class="status status-${escapeHTML(p.status.replace(/\s+/g,"-"))}">${escapeHTML(capitalize(p.status))}</span><p>Referencia: ${escapeHTML(paymentReference(p))}</p>${paymentReviewNote(p)}</div>${adminPaymentActions(p)}</article>`}).join("")||'<p class="empty">No hay pagos vencidos ni en revisión.</p>'}</div>`}</div></section>`}
+  function rosterForm(inAgenda=false){
+    return `<form id="staff-roster-form" data-agenda="${inAgenda}" data-id="${crypto.randomUUID()}">
+      <div class="field"><label for="roster-name">Nombre para la agenda</label>
+        <input id="roster-name" name="name" required maxlength="100" placeholder="Ej. Ana M.">
+        <p class="muted">Podés usar el nombre y la inicial para identificar a la persona.</p>
+      </div>
+      <p class="error" role="alert"></p><button class="btn btn-lila" type="submit">Agregar alumno a la agenda</button>
+    </form>`;
+  }
+  function rosterPanel(){
+    const students=state.students.filter(student=>!student.account_id);
+    return `<section class="card" style="margin-bottom:24px">
+      <h2>Alumnos sin cuenta</h2>
+      <p>Agendá sus clases ahora y vinculalas cuando tengan una cuenta confirmada.</p>
+      <p><button class="btn btn-lila" data-action="open-roster">Agregar alumno</button></p>
+      ${students.map(student=>`<div class="student-line">
+        <strong>${escapeHTML(student.name)}</strong>
+        <button class="btn btn-outline" data-action="link-roster" data-id="${escapeHTML(student.id)}" aria-label="Vincular cuenta de ${escapeHTML(student.name)}">Vincular cuenta</button>
+      </div>`).join("")||'<p class="muted">No hay alumnos pendientes de vincular.</p>'}
+    </section><h2>Cuentas registradas</h2>`;
+  }
+  function agendaNavigation(){
+    return `<div class="agenda-controls">
+      <button class="icon-btn" data-action="agenda-shift" data-delta="-1" aria-label="Día anterior">←</button>
+      <h2 id="agenda-heading" tabindex="-1">${dateLabel(agendaDate,true)}</h2>
+      <button class="icon-btn" data-action="agenda-shift" data-delta="1" aria-label="Día siguiente">→</button>
+    </div>
+    <div class="actions">
+      <label for="agenda-date">Ir a una fecha</label>
+      <input type="date" id="agenda-date" value="${dateKey(agendaDate)}">
+      <button class="btn btn-outline" data-action="agenda-today">Hoy</button>
+      <button class="btn btn-lila" data-action="open-schedule">Agendar clase</button>
+    </div>`;
+  }
+  function panelView(tab="agenda"){const agenda=tab==="agenda"?agendaOccurrences():[];const users=state.adminUsers.filter(x=>x.role==="alumno"),payments=state.adminPayments,month=crNow().getUTCMonth()+1,year=crNow().getUTCFullYear(),mp=payments.filter(p=>p.month===month&&p.year===year),collected=mp.filter(p=>p.status==="pagado").reduce((n,p)=>n+p.amount,0),pending=mp.filter(p=>p.status==="pendiente"||p.status==="en revisión").reduce((n,p)=>n+p.amount,0),overdue=mp.filter(p=>p.status==="vencido").reduce((n,p)=>n+p.amount,0);return`<section class="hero"><div><h1>${currentUser()?.role==="soporte"?"Panel de soporte":"Tu espacio de trabajo"}</h1><p class="hero-copy">Agenda, alumnos, pagos y productos de la tienda.</p><p><a class="btn btn-agua" href="solicitudes.html">Ver solicitudes, mensajes y pedidos</a></p></div></section><section class="content-section"><div class="panel"><div class="tabs" role="tablist" aria-label="Secciones"><button role="tab" data-action="panel-tab" data-tab="agenda" aria-selected="${tab==="agenda"}">Agenda</button><button role="tab" data-action="panel-tab" data-tab="alumnos" aria-selected="${tab==="alumnos"}">Alumnos</button><button role="tab" data-action="panel-tab" data-tab="pagos" aria-selected="${tab==="pagos"}">Pagos</button><button role="tab" data-action="panel-tab" data-tab="productos" aria-selected="${tab==="productos"}">Productos</button></div>${tab==="agenda"?`${rainPanel()}${agendaNavigation()}<div class="list">${agenda.map(o=>{const list=allBookings(o),reserved=list.find(b=>b.status==="reservada");return`<article class="card"><h3>${escapeHTML(o.time)} · ${escapeHTML(CLASES[o.type].nombre)}</h3><p>${list.length} ${list.length===1?"persona":"personas"} · ${classLocation(o.type)}</p>${classForecast(o)}${reserved?`<p><button class="copy-btn" data-action="rain-start" data-id="${escapeHTML(reserved.id)}">Suspender por lluvia</button></p>`:""}${list.map(b=>{const s=state.students.find(x=>x.id===b.student_id),owner=state.adminUsers.find(x=>x.id===s?.account_id);return s?`<div class="student-line"><span><strong>${escapeHTML(s.name)}</strong>${s.age?` · ${escapeHTML(s.age)}`:""}<br><span class="muted">${owner?escapeHTML(owner.name):"Sin cuenta vinculada"}${owner?.phone?` · <a href="https://wa.me/${waPhone(owner.phone)}" target="_blank" rel="noopener">${escapeHTML(owner.phone)}</a>`:""}</span></span>${attendanceControls(b,o)}</div>`:""}).join("")||'<p class="muted">Sin reservas.</p>'}</article>`}).join("")||'<p class="empty">No hay clases en esta fecha.</p>'}</div>`:tab==="productos"?productsAdminView():tab==="alumnos"?`${rosterPanel()}<div class="scroll-table"><table><thead><tr><th>Titular</th><th>Alumnos</th><th>Paquete</th><th>Próximo pago</th><th>Teléfono</th></tr></thead><tbody>${users.map(u=>{const ss=state.students.filter(s=>s.account_id===u.id),up=state.adminPayments.filter(x=>x.account_id===u.id&&x.status!=="pagado").sort((a,b)=>a.dueDate.localeCompare(b.dueDate)),p=up.find(x=>x.status==="vencido")||up[0]||{status:"al día"};return`<tr><td>${escapeHTML(u.name)}<br><span class="muted">${escapeHTML(u.email)}</span></td><td>${ss.map(s=>escapeHTML(s.name)).join(", ")||"—"}</td><td>${enrollmentForm(u)}</td><td><span class="status status-${escapeHTML((p?.status||"pendiente").replace(/\s+/g,"-"))}">${escapeHTML(capitalize(p?.status||"pendiente"))}</span></td><td><a href="https://wa.me/${waPhone(u.phone)}" target="_blank" rel="noopener">${escapeHTML(u.phone||"")}</a></td></tr>`}).join("")}</tbody></table></div>`:`<div class="chips"><span class="chip">Cobrado este mes: ${money(collected)}</span><span class="chip">Pendiente: ${money(pending)}</span><span class="chip">Vencido: ${money(overdue)}</span></div><h2 style="margin-top:24px">Pagos por revisar</h2><div class="list">${payments.filter(p=>p.status==="en revisión"||p.status==="vencido"||p.status==="pendiente"&&p.receipt_review_note).sort((a,b)=>(a.status==="en revisión"?0:1)-(b.status==="en revisión"?0:1)).map(p=>{const owner=state.adminUsers.find(u=>u.id===p.account_id);return`<article class="booking-card"><div><h3>${escapeHTML(owner?.name||"Cuenta")} · ${escapeHTML(p.period)}</h3><p>${money(p.amount)} · vence ${titleDate(p.dueDate)}</p><span class="status status-${escapeHTML(p.status.replace(/\s+/g,"-"))}">${escapeHTML(capitalize(p.status))}</span><p>Referencia: ${escapeHTML(paymentReference(p))}</p>${paymentReviewNote(p)}</div>${adminPaymentActions(p)}</article>`}).join("")||'<p class="empty">No hay pagos vencidos ni en revisión.</p>'}</div>`}</div></section>`}
   function render(){accountLinkUpdate();
     if(recoveryMode){
       if(!main.querySelector("#recoveryForm"))main.innerHTML=authView();
@@ -286,21 +320,79 @@
   function waLink(text){return`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`}
   function busy(button,active){if(button){button.disabled=active;if(active)button.dataset.label=button.textContent;else if(button.dataset.label){button.textContent=button.dataset.label;delete button.dataset.label}}}
   async function doBooking(button){if(!selectedOccurrence){toast("Elegí un horario disponible");return}const studentId=document.querySelector('input[name="bookingStudent"]:checked')?.value||selectedStudent;if(!studentId){toast("Elegí quién va a nadar");return}selectedStudent=studentId;busy(button,true);try{const{occurrence}=await API.book(studentId,selectedOccurrence),student=state.students.find(s=>s.id===studentId),cls=CLASES[occurrence.type],message=`Hola Emily, reservé ${cls.nombre} para ${student?.name||""} el ${titleDate(occurrence.date)} a las ${occurrence.time}`;showDialog("Clase reservada",`<p><strong>${escapeHTML(cls.nombre)}</strong></p><p>${titleDate(occurrence.date,true)} · ${escapeHTML(occurrence.time)}</p><p>${classLocation(occurrence.type)}</p>${poolReminder(occurrence.type)}${classForecast(occurrence)}<div class="actions"><a class="btn btn-agua" href="${waLink(message)}" target="_blank" rel="noopener">Avisar a la profe por WhatsApp</a><a class="btn btn-lila" href="#cuenta" data-action="dialog-account">Ver mis clases</a></div>`);toast("Clase reservada");render()}catch(e){toast(errorText(e))}finally{busy(button,false)}}
-  async function scheduleDialog(){
-    const available=await result(sb.from("students").select("id,name,profiles!inner(name,role)").eq("profiles.role","alumno").order("name"));
+  async function scheduleDialog(preselected=""){
+    const available=(await result(sb.from("students").select("id,name,account_id,profiles(name,role)").order("name")))
+      .filter(student=>!student.account_id||student.profiles?.role==="alumno");
     if(!available.length){
-      showDialog("Agendar clase",'<p>Primero hace falta una cuenta de familia con al menos una persona registrada.</p>');
+      showDialog("Agregá a la primera persona",rosterForm(true));
       return;
     }
     showDialog("Agendar clase",`<form id="staff-schedule-form">
       <div class="form-grid">
-        <div class="field"><label for="schedule-day">Fecha</label><input id="schedule-day" name="date" type="date" value="${dateKey(agendaDate)}" min="${dateKey(crNow())}" required></div>
+        <div class="field"><label for="schedule-day">Fecha</label><input id="schedule-day" name="date" type="date" value="${dateKey(agendaDate)<dateKey(crNow())?dateKey(crNow()):dateKey(agendaDate)}" min="${dateKey(crNow())}" required></div>
         <div class="field"><label for="schedule-time">Hora</label><input id="schedule-time" name="time" type="time" required></div>
         <div class="field"><label for="schedule-class">Tipo de clase</label><select id="schedule-class" name="type" required>${Object.entries(CLASES).map(([id,c])=>`<option value="${escapeHTML(id)}">${escapeHTML(c.nombre)} · ${c.minutos} min</option>`).join("")}</select></div>
       </div>
-      <fieldset class="field"><legend>Personas de la clase (1 a 3)</legend>${available.map(s=>`<label class="radio-row"><input type="checkbox" name="student" value="${escapeHTML(s.id)}"><span>${escapeHTML(s.name)} · ${escapeHTML(s.profiles.name)}</span></label>`).join("")}</fieldset>
+      <div class="field"><label for="schedule-search">Buscar alumno o titular</label><input type="search" id="schedule-search"></div>
+      <fieldset class="field"><legend>Personas de la clase (1 a 3)</legend>
+        <p id="schedule-selection" role="status"></p>
+        ${available.map(s=>`<label class="radio-row" data-roster-choice><input type="checkbox" name="student" value="${escapeHTML(s.id)}" ${s.id===preselected?"checked":""}><span>${escapeHTML(s.name)} · ${escapeHTML(s.profiles?.name||"Sin cuenta vinculada")}</span></label>`).join("")}
+        <p id="schedule-no-results" hidden>No encontramos a esa persona.</p>
+      </fieldset>
       <p class="error" role="alert"></p><button class="btn btn-lila" type="submit">Guardar clase</button>
     </form>`);
+    updateScheduleChoices($("#staff-schedule-form"));
+  }
+  function updateScheduleChoices(form){
+    const term=form.querySelector("#schedule-search").value.trim().toLocaleLowerCase("es-CR");
+    const choices=[...form.querySelectorAll("[data-roster-choice]")];
+    const selected=choices.filter(label=>label.querySelector("input").checked);
+    for(const label of choices){
+      const input=label.querySelector("input");
+      label.hidden=!input.checked&&!label.textContent.toLocaleLowerCase("es-CR").includes(term);
+      input.disabled=selected.length>=3&&!input.checked;
+    }
+    form.querySelector("#schedule-selection").textContent=`${selected.length} de 3 personas seleccionadas`;
+    form.querySelector("#schedule-no-results").hidden=choices.some(label=>!label.hidden);
+  }
+  async function openRosterLink(student){
+    const targets=await result(sb.rpc("admin_roster_link_targets"));
+    if(!targets.length){
+      showDialog("Vincular cuenta",'<p>Todavía no hay alumnos de cuentas con correo confirmado.</p>');
+      return;
+    }
+    showDialog("Vincular cuenta",`<form id="staff-link-roster-form" data-student="${escapeHTML(student.id)}">
+      <p>Pasá las clases de <strong>${escapeHTML(student.name)}</strong> al alumno de la cuenta correcta.</p>
+      <div class="field"><label for="link-email">Buscar por correo del titular</label>
+        <input id="link-email" type="search" autocomplete="off" placeholder="nombre@ejemplo.com">
+      </div>
+      <div class="field"><label for="link-target">Cuenta y alumno</label>
+        <select id="link-target" name="target" aria-describedby="link-matches" required></select>
+        <p id="link-matches" role="status"></p>
+      </div>
+      <p class="error" role="alert"></p><button class="btn btn-lila" type="submit">Vincular clases</button>
+    </form>`);
+    const search=$("#link-email"),select=$("#link-target");
+    const refresh=()=>{
+      const text=search.value.trim().toLowerCase();
+      const matches=targets.filter(target=>target.owner_email.toLowerCase().includes(text));
+      select.replaceChildren(new Option("Elegí la cuenta y el alumno",""));
+      select.disabled=!matches.length;
+      $("#link-matches").textContent=text&&!matches.length?"No encontramos ese correo.":"";
+      $("#staff-link-roster-form button[type=submit]").disabled=!matches.length;
+      for(const target of matches)select.add(new Option(`${target.student_name} · ${target.owner_name} · ${target.owner_email}`,target.student_id));
+    };
+    search.addEventListener("input",refresh);refresh();
+  }
+  let agendaNavigating=false;
+  async function setAgendaDate(day,trigger){
+    if(agendaNavigating)return;
+    agendaNavigating=true;
+    const before=agendaDate;
+    agendaDate=day;busy(trigger,true);
+    try{await loadAdminAgenda();render();$("#agenda-heading")?.focus();}
+    catch(err){agendaDate=before;throw err;}
+    finally{agendaNavigating=false;busy(trigger,false)}
   }
   function rescheduleDialog(id){const b=state.bookings.find(x=>x.id===id),old=state.occurrences.find(o=>occurrenceKey(o.type,o.starts_at)===occurrenceKey(b?.class_type,b?.starts_at));if(!b||!old)return;const available=state.occurrences.filter(o=>o.type===old.type&&o.id!==old.id&&dateFromISO(o.starts_at)-Date.now()>=ANTELACION*3600000&&capacity(o)>0&&!state.bookings.some(x=>x.student_id===b.student_id&&occurrenceKey(x.class_type,x.starts_at)===occurrenceKey(o.type,o.starts_at)&&x.status==="reservada"));const groups={};available.forEach(o=>{const d=fromKey(o.date),m=addDays(d,-((d.getUTCDay()+6)%7));(groups[dateKey(m)]??=[]).push(o)});showDialog("Cambiar fecha",`<p class="muted">Elegí otro horario de ${escapeHTML(CLASES[old.type].nombre)}.</p>${Object.entries(groups).map(([week,items])=>`<div class="week"><h3>Semana del ${titleDate(week)}</h3>${items.map(o=>`<label class="radio-row"><input type="radio" name="move-to" value="${escapeHTML(o.id)}"><span><strong>${titleDate(o.date)} · ${escapeHTML(o.time)}</strong><br>${capacity(o)===1?"1 cupo disponible":`${capacity(o)} cupos disponibles`}</span></label>`).join("")}</div>`).join("")||'<p class="empty">No hay otros horarios disponibles.</p>'}<button class="btn btn-lila" data-action="reschedule-confirm" data-id="${escapeHTML(id)}" ${available.length?"":"disabled"}>Confirmar cambio</button>`)}
   function confirmInPage(title,message,action,id){showDialog(title,`<p>${escapeHTML(message)}</p><div class="actions"><button class="btn btn-danger" data-action="${action}" data-id="${escapeHTML(id)}">Sí, confirmar</button><button class="btn btn-outline" data-action="dialog-close">Volver</button></div>`)}
@@ -323,7 +415,13 @@
     }if(action==="account-tab"||action==="panel-tab"){activeTab=el.dataset.tab;if(action==="panel-tab"){if(activeTab==="agenda")await loadAdminAgenda();if(activeTab==="alumnos")await loadAdminStudents();if(activeTab==="pagos")await loadAdminPayments();if(activeTab==="productos")await loadAdminProducts()}render();$("#class-tab-"+activeTab)?.focus()}if(action==="forgot-password"){e.preventDefault();const email=$("#email")?.value.trim();if(!email||!$("#email").validity.valid){
       $("#email-error").textContent="Escribí un correo válido para recuperar tu contraseña.";
       $("#email").setAttribute("aria-invalid","true");$("#email").focus();return;
-    }const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;toast("Si el correo está registrado, le llegará un enlace para cambiar la contraseña.")}if(action==="logout"){await API.logout();activeTab="clases";location.hash="#clases";render();toast("Sesión cerrada")}if(action==="cancel-start"){const b=state.bookings.find(x=>x.id===id),o=state.occurrences.find(x=>occurrenceKey(x.type,x.starts_at)===occurrenceKey(b.class_type,b.starts_at))||{type:b.class_type,date:occurrenceDate(b),time:occurrenceTime(b)};confirmInPage("Cancelar clase",`¿Querés cancelar ${CLASES[o.type]?.nombre||o.type} del ${titleDate(o.date)} a las ${o.time}?`,"cancel-confirm",id)}if(action==="cancel-confirm"){await API.cancel(id);closeDialog();render();toast("Clase cancelada")}if(action==="reschedule-start")rescheduleDialog(id);if(action==="reschedule-confirm"){const to=document.querySelector('input[name="move-to"]:checked')?.value;if(!to){toast("Elegí una fecha");return}await API.reschedule(id,to);closeDialog();render();toast("Fecha cambiada")}if(action==="report-payment"){await API.reportPayment(id);render();toast("Pago reportado")}if(action==="copy"){try{await navigator.clipboard.writeText(el.dataset.copy);toast("Copiado")}catch{toast("No se pudo copiar")}}if(action==="remove-student")confirmInPage("Quitar alumno","¿Querés quitar este alumno de tu cuenta?","remove-confirm",id);if(action==="remove-confirm"){await API.removeStudent(id);closeDialog();render();toast("Alumno eliminado")}if(action==="open-schedule"){await scheduleDialog();return}if(action==="agenda-shift"){agendaDate=addDays(agendaDate,Number(el.dataset.delta));if(activeTab==="agenda")await loadAdminAgenda();render()}if(action==="admin-cancel-start")confirmInPage("Cancelar reserva","¿Querés cancelar la reserva de este alumno?","admin-cancel-confirm",id);if(action==="admin-cancel-confirm"){await API.adminCancelBooking(id);closeDialog();render();toast("Reserva cancelada")}if(action==="rain-start")confirmInPage("Suspender por lluvia","Las reservas de este grupo pasarán a la lista de clases por reprogramar. ¿Querés continuar?","rain-confirm",id);if(action==="rain-confirm"){busy(el,true);try{await result(sb.rpc("admin_rain_reschedule",{p_booking:id}));closeDialog();await loadAdminAgenda();render();toast("Clase por reprogramar")}finally{busy(el,false)}}if(action==="rain-open")rainDialog(id);if(action==="mark-attendance"){await API.markAttendance(id,el.dataset.status);render();toast(el.dataset.status==="reservada"?"Asistencia borrada":"Asistencia guardada")}if(action==="confirm-payment-start"){
+    }const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;toast("Si el correo está registrado, le llegará un enlace para cambiar la contraseña.")}if(action==="logout"){await API.logout();activeTab="clases";location.hash="#clases";render();toast("Sesión cerrada")}if(action==="cancel-start"){const b=state.bookings.find(x=>x.id===id),o=state.occurrences.find(x=>occurrenceKey(x.type,x.starts_at)===occurrenceKey(b.class_type,b.starts_at))||{type:b.class_type,date:occurrenceDate(b),time:occurrenceTime(b)};confirmInPage("Cancelar clase",`¿Querés cancelar ${CLASES[o.type]?.nombre||o.type} del ${titleDate(o.date)} a las ${o.time}?`,"cancel-confirm",id)}if(action==="cancel-confirm"){await API.cancel(id);closeDialog();render();toast("Clase cancelada")}if(action==="reschedule-start")rescheduleDialog(id);if(action==="reschedule-confirm"){const to=document.querySelector('input[name="move-to"]:checked')?.value;if(!to){toast("Elegí una fecha");return}await API.reschedule(id,to);closeDialog();render();toast("Fecha cambiada")}if(action==="report-payment"){await API.reportPayment(id);render();toast("Pago reportado")}if(action==="copy"){try{await navigator.clipboard.writeText(el.dataset.copy);toast("Copiado")}catch{toast("No se pudo copiar")}}if(action==="remove-student")confirmInPage("Quitar alumno","¿Querés quitar este alumno de tu cuenta?","remove-confirm",id);if(action==="remove-confirm"){await API.removeStudent(id);closeDialog();render();toast("Alumno eliminado")}if(action==="open-schedule"){await scheduleDialog();return}if(action==="agenda-shift")await setAgendaDate(addDays(agendaDate,Number(el.dataset.delta)),el);
+    if(action==="agenda-today")await setAgendaDate(crNow(),el);
+    if(action==="open-roster")showDialog("Agregar alumno",rosterForm());
+    if(action==="link-roster"){
+      const student=state.students.find(s=>s.id===id&&!s.account_id);
+      if(student){busy(el,true);try{await openRosterLink(student)}finally{busy(el,false)}}
+    }if(action==="admin-cancel-start")confirmInPage("Cancelar reserva","¿Querés cancelar la reserva de este alumno?","admin-cancel-confirm",id);if(action==="admin-cancel-confirm"){await API.adminCancelBooking(id);closeDialog();render();toast("Reserva cancelada")}if(action==="rain-start")confirmInPage("Suspender por lluvia","Las reservas de este grupo pasarán a la lista de clases por reprogramar. ¿Querés continuar?","rain-confirm",id);if(action==="rain-confirm"){busy(el,true);try{await result(sb.rpc("admin_rain_reschedule",{p_booking:id}));closeDialog();await loadAdminAgenda();render();toast("Clase por reprogramar")}finally{busy(el,false)}}if(action==="rain-open")rainDialog(id);if(action==="mark-attendance"){await API.markAttendance(id,el.dataset.status);render();toast(el.dataset.status==="reservada"?"Asistencia borrada":"Asistencia guardada")}if(action==="confirm-payment-start"){
       const payment=state.adminPayments.find(p=>p.id===id);
       if(payment)confirmInPage("Confirmar pago",`¿Verificaste el depósito de ${money(payment.amount)} en tu banco? Referencia del cobro: ${paymentReference(payment)}.`,"confirm-payment",id);
     }
@@ -437,6 +535,40 @@
       if(!dialog.open)toast(errorText(err));
     }finally{busy(button,false)}
   });
+  main.addEventListener("change",async event=>{
+    const input=event.target;
+    if(input.id!=="agenda-date"||!input.value)return;
+    try{await setAgendaDate(fromKey(input.value),input);}
+    catch(err){input.value=dateKey(agendaDate);toast(errorText(err));}
+  });
+  dialog.addEventListener("input",event=>{
+    if(event.target.id==="schedule-search"||event.target.name==="student")updateScheduleChoices(event.target.form);
+  });
+  dialog.addEventListener("submit",async event=>{
+    const form=event.target;
+    if(!["staff-roster-form","staff-link-roster-form"].includes(form.id))return;
+    event.preventDefault();
+    const button=form.querySelector('button[type="submit"]'),output=form.querySelector(".error");
+    if(button.disabled)return;
+    busy(button,true);output.textContent="";
+    try{
+      if(form.id==="staff-roster-form"){
+        const student=await result(sb.rpc("admin_add_roster_student",{p_name:form.elements.name.value,p_id:form.dataset.id}));
+        closeDialog();
+        if(form.dataset.agenda==="true")await scheduleDialog(student);
+        else{await loadAdminStudents();render();}
+        toast("Alumno agregado a la agenda");
+      }else{
+        await result(sb.rpc("admin_link_roster_student",{
+          p_source:form.dataset.student,p_target:form.elements.target.value
+        }));
+        closeDialog();await loadAdminStudents();render();toast("Clases vinculadas a la cuenta");
+      }
+    }catch(err){
+      if(dialog.open&&form.isConnected)output.textContent=errorText(err);
+      else toast(errorText(err));
+    }finally{busy(button,false)}
+  });
   document.addEventListener("submit",async e=>{
     const form=e.target;
     const scheduling=form.id==="staff-schedule-form";
@@ -445,6 +577,7 @@
     e.preventDefault();
     const data=new FormData(form),button=form.querySelector("button[type=submit]");
     const error=form.querySelector(".error");
+    if(button.disabled)return;
     if(error)error.textContent="";
     busy(button,true);
     try{
@@ -478,7 +611,7 @@
   document.addEventListener("submit",async e=>{const form=e.target;if(!form.classList||!form.classList.contains("product-form"))return;e.preventDefault();const d=Object.fromEntries(new FormData(form)),button=form.querySelector("button"),list=v=>String(v||"").split(",").map(x=>x.trim()).filter(Boolean);
     const row={nombre:String(d.nombre||"").trim(),precio:Math.round(Number(d.precio)),cat:d.cat,para:d.para,tag:d.tag||null,dibujo:d.dibujo,corto:String(d.corto||"").trim(),descripcion:String(d.descripcion||"").trim(),profe:String(d.profe||"").trim()||null,colores:list(d.colores),tallas:list(d.tallas).length?list(d.tallas):null,talla_nombre:String(d.talla_nombre||"").trim()||"Talla",detalles:String(d.detalles||"").split("\n").map(x=>x.trim()).filter(Boolean),agotado:form.elements.agotado.checked,activo:form.elements.activo.checked,updated_at:new Date().toISOString()};
     if(!row.nombre||!(row.precio>=0)||!row.colores.length){toast("Revisá el nombre, el precio y al menos un color.");return}
-    busy(button,true);try{if(form.dataset.id){await result(sb.from("products").update(row).eq("id",form.dataset.id))}else{const base=row.nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"producto",ps=state.adminProducts||[],id=ps.some(p=>p.id===base)?base+"-"+Date.now().toString(36):base;await result(sb.from("products").insert({...row,id,orden:Math.max(0,...ps.map(p=>p.orden||0))+1}))}await loadAdminProducts();render();toast(form.dataset.id?"Producto guardado":"Producto agregado")}catch(err){toast(errorText(err))}finally{busy(button,false)}});
+    busy(button,true);try{if(form.dataset.id){await result(sb.from("products").update(row).eq("id",form.dataset.id))}else{const base=row.nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"producto",ps=state.adminProducts||[],id=ps.some(p=>p.id===base)?base+"-"+Date.now().toString(36):base;await result(sb.from("products").insert({...row,id,orden:Math.max(0,...ps.map(p=>p.orden||0))+1}))}await loadAdminProducts();render();toast(row.activo?"Producto visible en la tienda":"Borrador guardado")}catch(err){toast(errorText(err))}finally{busy(button,false)}});
   document.addEventListener("change",e=>{if(e.target.name==="bookingStudent"){selectedStudent=e.target.value;render()}if(e.target.name==="isSelf"){const n=$("#student-name"),a=$("#student-age"),checked=e.target.checked;if(checked){n.value=$("#reg-name").value;a.value="Persona adulta"}n.readOnly=checked;a.readOnly=checked}});
   document.addEventListener("submit",async e=>{const form=e.target;if(!["authForm","addStudentForm","recoveryForm"].includes(form.id))return;e.preventDefault();const data=Object.fromEntries(new FormData(form)),button=form.querySelector('button[type="submit"]')||form.querySelector("button");if(button.disabled)return;busy(button,true);button.textContent=form.id==="authForm"?"Procesando…":"Guardando…";try{if(form.id==="authForm"){const error=$("#form-error");if(error)error.textContent="";if(form.querySelector("#email")){
       const email=form.elements.email,password=form.elements.password;
