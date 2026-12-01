@@ -129,17 +129,12 @@ create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   m jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
-  v_plan text := m->>'plan';
 begin
-  if v_plan is not null and not exists (select 1 from public.plans where name = v_plan) then
-    v_plan := null;
-  end if;
-  insert into public.profiles (id, name, email, phone, plan)
+  insert into public.profiles (id, name, email, phone)
   values (new.id,
           coalesce(nullif(trim(m->>'name'), ''), nullif(split_part(coalesce(new.email, ''), '@', 1), ''), 'Alumno'),
           coalesce(new.email, ''),
-          coalesce(m->>'phone', ''),
-          v_plan)
+          coalesce(m->>'phone', ''))
   on conflict (id) do nothing;
   if nullif(trim(m->>'student_name'), '') is not null then
     insert into public.students (account_id, name, age, is_self)
@@ -315,40 +310,6 @@ begin
 end $$;
 
 -- Crea el cobro del próximo mes para planes mensuales (vence el día 5). La página lo llama al iniciar sesión.
-create or replace function public.ensure_my_payment() returns void
-language plpgsql security definer set search_path = public, pg_temp as $$
-declare
-  p public.profiles;
-  v_price int;
-  v_monthly boolean;
-  today date := public.cr_today();
-  due date;
-begin
-  select * into p from public.profiles where id = auth.uid();
-  if not found or p.role <> 'alumno' or p.plan is null then
-    return;
-  end if;
-  select price, monthly into v_price, v_monthly from public.plans where name = p.plan;
-  if not coalesce(v_monthly, false) then
-    return;
-  end if;
-  -- Si la cuenta ya existía antes de este mes, también le corresponde el cobro del mes en curso.
-  if extract(day from today) > 5 and p.created_at < date_trunc('month', today) then
-    due := make_date(extract(year from today)::int, extract(month from today)::int, 5);
-    insert into public.payments (account_id, year, month, amount, due_date)
-    values (p.id, extract(year from due)::int, extract(month from due)::int, v_price, due)
-    on conflict (account_id, year, month) do nothing;
-  end if;
-  if extract(day from today) <= 5 then
-    due := make_date(extract(year from today)::int, extract(month from today)::int, 5);
-  else
-    due := (date_trunc('month', today) + interval '1 month')::date + 4;
-  end if;
-  insert into public.payments (account_id, year, month, amount, due_date)
-  values (p.id, extract(year from due)::int, extract(month from due)::int, v_price, due)
-  on conflict (account_id, year, month) do nothing;
-end $$;
-
 create or replace function public.report_payment(p_payment uuid) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
@@ -413,7 +374,7 @@ end $$;
 revoke execute on function
   public.handle_new_user(), public.check_slot(text, timestamptz),
   public.book_class(uuid, text, timestamptz), public.reschedule_booking(uuid, timestamptz),
-  public.cancel_booking(uuid), public.remove_student(uuid), public.ensure_my_payment(),
+  public.cancel_booking(uuid), public.remove_student(uuid),
   public.report_payment(uuid), public.confirm_payment(uuid), public.admin_cancel_booking(uuid),
   public.mark_attendance(uuid, text)
   from public, anon;
@@ -421,7 +382,7 @@ revoke execute on function public.handle_new_user(), public.check_slot(text, tim
 grant execute on function public.handle_new_user() to supabase_auth_admin;
 grant execute on function
   public.book_class(uuid, text, timestamptz), public.reschedule_booking(uuid, timestamptz),
-  public.cancel_booking(uuid), public.remove_student(uuid), public.ensure_my_payment(),
+  public.cancel_booking(uuid), public.remove_student(uuid),
   public.report_payment(uuid), public.confirm_payment(uuid), public.admin_cancel_booking(uuid),
   public.mark_attendance(uuid, text)
   to authenticated;
@@ -608,3 +569,100 @@ drop policy if exists "profe marca mensajes" on public.contact_messages;
 create policy "profe marca mensajes" on public.contact_messages for update to authenticated using (public.is_profe()) with check (public.is_profe());
 drop policy if exists "profe borra mensajes" on public.contact_messages;
 create policy "profe borra mensajes" on public.contact_messages for delete to authenticated using (public.is_profe());
+
+-- Inscripciones, mensualidades y agenda interna -------------------------------
+
+alter table public.profiles
+  add column if not exists package_id integer references public.packages(id),
+  add column if not exists enrollment_date date;
+
+create or replace function public.ensure_enrollment_payment(p_account uuid) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  today date := public.cr_today();
+  first_of_month date := date_trunc('month', today)::date;
+  enrollment date;
+  price integer;
+begin
+  select p.enrollment_date, k.precio into enrollment, price
+  from public.profiles p join public.packages k on k.id = p.package_id
+  where p.id = p_account and p.role = 'alumno';
+  if not found or enrollment is null or enrollment > today then
+    return;
+  end if;
+
+  insert into public.payments (account_id, year, month, amount, due_date)
+  select p_account, extract(year from due)::integer, extract(month from due)::integer, price, due
+  from (values (first_of_month + 4), ((first_of_month + interval '1 month')::date + 4)) dates(due)
+  where (due = first_of_month + 4 and (today <= due or enrollment < first_of_month))
+     or (due <> first_of_month + 4 and today > first_of_month + 4)
+  on conflict (account_id, year, month) do nothing;
+end $$;
+
+create or replace function public.ensure_my_payment() returns void
+language sql security definer set search_path = public, pg_temp as $$
+  select public.ensure_enrollment_payment(auth.uid());
+$$;
+
+create or replace function public.admin_confirm_enrollment(p_account uuid, p_package integer) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if not public.is_profe() then
+    raise exception 'Esta acción es solo para profesora o soporte.';
+  end if;
+  perform 1 from public.packages where id = p_package and activo;
+  if not found then
+    raise exception 'Seleccioná un paquete activo.';
+  end if;
+  update public.profiles
+  set package_id = p_package, enrollment_date = coalesce(enrollment_date, public.cr_today())
+  where id = p_account and role = 'alumno';
+  if not found then
+    raise exception 'No se encontró la cuenta de la familia.';
+  end if;
+  perform public.ensure_enrollment_payment(p_account);
+end $$;
+
+create or replace function public.admin_schedule_class(p_class text, p_starts timestamptz, p_students uuid[])
+returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  minutes integer;
+begin
+  if not public.is_profe() then
+    raise exception 'Esta acción es solo para profesora o soporte.';
+  end if;
+  if coalesce(cardinality(p_students), 0) not between 1 and 3 then
+    raise exception 'Elegí de 1 a 3 personas para la clase.';
+  end if;
+  if p_starts is null or p_starts <= now() or date_trunc('minute', p_starts) <> p_starts then
+    raise exception 'Elegí una fecha y hora futuras.';
+  end if;
+  select minutos into minutes from public.class_types where id = p_class;
+  if not found then
+    raise exception 'Seleccioná un tipo de clase.';
+  end if;
+  if (select count(*) from public.students s join public.profiles p on p.id = s.account_id
+      where s.id = any(p_students) and p.role = 'alumno') <> cardinality(p_students) then
+    raise exception 'Seleccioná alumnos de cuentas activas, sin repetirlos.';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('agenda_emily'), 1);
+  if exists (
+    select 1 from public.bookings b join public.class_types c on c.id = b.class_type
+    where b.status = 'reservada'
+      and b.starts_at < p_starts + make_interval(mins => minutes)
+      and b.starts_at + make_interval(mins => c.minutos) > p_starts
+  ) then
+    raise exception 'Este horario se cruza con otra clase. Elegí otra hora.';
+  end if;
+
+  insert into public.bookings (student_id, class_type, starts_at)
+  select student, p_class, p_starts from unnest(p_students) as selected(student);
+end $$;
+
+revoke execute on function public.ensure_enrollment_payment(uuid) from public, anon, authenticated;
+revoke execute on function public.ensure_my_payment(), public.admin_confirm_enrollment(uuid, integer),
+  public.admin_schedule_class(text, timestamptz, uuid[]) from public, anon;
+grant execute on function public.ensure_my_payment(), public.admin_confirm_enrollment(uuid, integer),
+  public.admin_schedule_class(text, timestamptz, uuid[]) to authenticated;

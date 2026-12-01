@@ -20,9 +20,9 @@ Los productos están en la lista `PRODUCTS` del mismo archivo.
 
 ## Clases y reservas (`clases.html`)
 
-- Horario semanal, tipos de clase, planes y fecha de pago (el 5 de cada mes por SINPE Móvil).
+- El catálogo y la inscripción usan los paquetes activos de Supabase. Emily confirma el paquete en Panel → Alumnos para habilitar la mensualidad, que vence el día 5.
 - Cuentas de alumnos: reservar, cambiar fecha o cancelar hasta 12 horas antes, y ver el próximo pago y el historial.
-- Panel de la profe: agenda del día, alumnos y confirmación de pagos.
+- Panel de la profe: agenda del día, grupos de 1 a 3 personas, alumnos y confirmación de pagos.
 - Datos en Supabase. El esquema, las reglas de seguridad (RLS) y las funciones están en `supabase/schema.sql`; se ejecuta en Supabase > SQL Editor.
 - El panel está disponible para `profe` y `soporte` con los mismos permisos operativos. Los nuevos registros reciben el rol `alumno`, para adultos y responsables.
 - Una persona con acceso al SQL Editor puede asignar el rol a una cuenta registrada con `update public.profiles set role = 'profe' where email = '...';`. Para soporte, usá `'soporte'`.
@@ -34,7 +34,7 @@ Identidad según el brandbook de Emily Natación (`PRODUCT.md`): logos en `asset
 ## Mantenimiento
 
 - **Supabase activo:** `.github/workflows/mantener-supabase.yml` consulta la base cada 3 días para que el plan gratuito no la pause. Ojo: GitHub desactiva las tareas programadas si el repositorio pasa 60 días sin cambios; si llega un correo de GitHub avisando, se reactiva en la pestaña Actions.
-- **Respaldo semanal:** `scripts/respaldo.sh` exporta las tablas a `~/Respaldos/emily-natacion/AAAA-MM-DD/` (JSON, solo lectura para el usuario, se guardan los 12 últimos). Lo ejecuta cada domingo a las 9:00 la tarea de macOS `~/Library/LaunchAgents/cr.emilynatacion.respaldo.plist`; registro en `~/Respaldos/emily-natacion/respaldo.log`. Necesita la sesión de la CLI de Supabase (`supabase login`). Las contraseñas de los usuarios no se respaldan.
+- **Respaldo semanal:** `scripts/respaldo.sh` exporta un snapshot de Postgres a `~/Respaldos/emily-natacion/AAAA-MM-DD-HHMMSS/` y conserva los 12 más recientes. Incluye reservas, catálogo, paquetes y mensajes. La tarea de macOS se ejecuta los domingos a las 9:00 y registra el resultado en `respaldo.log`. Usa la sesión de la CLI de Supabase. La restauración de identidades de Auth y archivos de Storage se gestiona aparte.
 - **Privacidad:** `privacidad.html` (Ley 8968, cambios y cancelaciones). El registro pide aceptarla.
 - **Productos:** viven en la tabla `products` de Supabase. Emily los edita en Panel → Productos (precio, textos, colores, tallas, etiqueta, agotado, visible, agregar nuevos). La tienda los lee al cargar; si no hay conexión usa la lista `PRODUCTS` de `index.html` como respaldo (puede quedar desactualizada, no es la fuente de verdad).
 - **Asistencia:** en Panel → Agenda, las clases que ya empezaron muestran "Asistió" / "No vino" (y "Deshacer"). Las familias ven el registro en Mis clases → Anteriores.

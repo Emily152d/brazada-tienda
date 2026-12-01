@@ -1,36 +1,71 @@
 #!/bin/sh
-# Respaldo de la base de datos de Emily Natación (Supabase) a archivos JSON locales.
-# Usa la sesión de la CLI de Supabase (supabase login); no guarda contraseñas.
-# Destino: ~/Respaldos/emily-natacion/AAAA-MM-DD/ (fuera del repositorio, que es público). Conserva los 12 más recientes.
-# Las contraseñas de los usuarios no se respaldan: Supabase Auth las guarda cifradas.
+# Snapshot coherente de Postgres. El acceso de Auth y los archivos de Storage se administran aparte.
 set -eu
 
 PROJECT=zdrtfhnppwvoxnphfnkg
 SUPABASE=${SUPABASE_BIN:-/opt/homebrew/bin/supabase}
-BASE="$HOME/Respaldos/emily-natacion"
-DEST="$BASE/$(date +%Y-%m-%d)"
+PYTHON=${EMILY_BACKUP_PYTHON:-/usr/bin/python3}
+BASE=${EMILY_BACKUP_DIR:-"$HOME/Respaldos/emily-natacion"}
+STAMP=$(date +%Y-%m-%d-%H%M%S)
+DEST="$BASE/$STAMP"
+TABLES="class_types schedule plans packages profiles students bookings payments products booking_settings contact_messages recommendation_requests"
 
 umask 077
-mkdir -p "$DEST"
-WORK=$(mktemp -d)
+mkdir -p "$BASE"
+WORK=$(mktemp -d "$BASE/.pendiente.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
-cd "$WORK"  # la CLI crea archivos temporales donde se ejecuta
+cd "$WORK"
 
-for table in profiles students bookings payments class_types schedule plans; do
-  "$SUPABASE" db query --linked --project-ref "$PROJECT" --output-format json \
-    "select coalesce(json_agg(t), '[]'::json) as filas from public.$table t" > "$WORK/$table.raw" 2>/dev/null
-  # Se guarda solo el arreglo de filas.
-  python3 -c '
-import json, sys
-raw = json.load(open(sys.argv[1]))
-rows = raw["rows"] if isinstance(raw, dict) else raw  # la CLI solo envuelve el resultado cuando la ejecuta un agente
-filas = rows[0]["filas"]
-json.dump(filas, open(sys.argv[2], "w"), ensure_ascii=False, indent=1)
-print(sys.argv[2], len(filas), "filas")
-' "$WORK/$table.raw" "$DEST/$table.json"
-done
+{
+  printf 'select jsonb_build_object('
+  separator=
+  for table in $TABLES; do
+    printf "%s'%s',(select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from public.%s t)" "$separator" "$table" "$table"
+    separator=,
+  done
+  printf ') as snapshot\n'
+} > snapshot.sql
+"$SUPABASE" db query --linked --project-ref "$PROJECT" --yes --output-format json --file snapshot.sql > supabase.json
 
-# Conserva solo los 12 respaldos más recientes.
-total=$(ls -1d "$BASE"/20??-??-?? 2>/dev/null | wc -l)
-ls -1d "$BASE"/20??-??-?? 2>/dev/null | sort | awk -v n="$total" 'NR <= n - 12' | while read -r old; do rm -rf "$old"; done
-echo "Respaldo listo en $DEST"
+"$PYTHON" - "$TABLES" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+payload = json.loads(Path("supabase.json").read_text())
+rows = payload["rows"] if isinstance(payload, dict) else payload
+snapshot = rows[0]["snapshot"]
+tables = sys.argv[1].split()
+if set(snapshot) != set(tables) or not all(isinstance(snapshot[name], list) for name in tables):
+    raise SystemExit("El respaldo está incompleto")
+counts = {}
+for name in tables:
+    data = snapshot[name]
+    target = Path(f"{name}.json")
+    target.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+    if json.loads(target.read_text()) != data:
+        raise SystemExit(f"No se pudo verificar {name}")
+    counts[name] = len(data)
+Path("conteos.json").write_text(json.dumps(counts, indent=1) + "\n")
+PY
+
+rm -f snapshot.sql supabase.json
+cd "$BASE"
+test ! -e "$DEST"
+mv "$WORK" "$DEST"
+echo "Respaldo verificado en $DEST"
+
+# Conserva los 12 respaldos completos más recientes.
+"$PYTHON" - "$BASE" <<'PY_ROTACION'
+from pathlib import Path
+import re
+import shutil
+import sys
+
+base = Path(sys.argv[1])
+complete = sorted(p for p in base.iterdir() if p.is_dir() and not p.is_symlink()
+                  and re.fullmatch(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}(?:-[0-9]{6})?", p.name)
+                  and ((p / "conteos.json").exists() or (p / "profiles.json").exists()))
+for folder in complete[:-12]:
+    shutil.rmtree(folder)
+PY_ROTACION
