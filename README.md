@@ -56,7 +56,7 @@ Sin desplegar la función, los formularios muestran un mensaje de error y el res
 
 ### Agenda recurrente y pedidos de la tienda
 
-En **Panel → Agenda → Agendar clase**, una serie de hasta 12 semanas conserva la hora y las personas de la primera clase. Usá **Revisar fechas** para ver los cruces y desmarcar las semanas que querés omitir. Al guardar, se vuelven a verificar todos los horarios seleccionados antes de crear la serie.
+En **Panel → Agenda → Agendar clase**, una serie de hasta 12 semanas conserva la hora y las personas de la primera clase. Usá **Revisar fechas** para ver los cruces y desmarcar las semanas que querés omitir. Al guardar, se vuelven a verificar todos los horarios seleccionados antes de crear la serie. Usá **Mover clase** desde el detalle de un día para cambiar una fecha del grupo. La agenda comprueba la nueva hora y conserva las reservas existentes.
 
 En **Panel → Productos → Pedidos de la tienda** podés pausar o abrir nuevos pedidos. El catálogo y los pedidos ya recibidos siguen disponibles. Antes de abrir, revisá qué productos están visibles, sus precios y sus variantes.
 
