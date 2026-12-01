@@ -67,6 +67,12 @@ Desplegá `avisos-contacto` con `--no-verify-jwt`. La función verifica el secre
 - [Programar Edge Functions](https://supabase.com/docs/guides/functions/schedule-functions)
 - [Envío de correos con Resend](https://supabase.com/docs/guides/functions/examples/send-emails)
 
+### Resumen semanal de clases
+
+La tarea `emily-resumen-semanal` usa la misma función privada `avisos-contacto` y sus secretos. El lunes a las 7 a. m. de Costa Rica (`0 13 * * 1` en UTC), envía un resumen a Emily si hay clases programadas esa semana o pendientes por reprogramar. Cuenta cada horario grupal una vez y solo incluye totales y el enlace al panel.
+
+En Supabase Cron se envía un POST a `/functions/v1/avisos-contacto?resumen=semanal` con el mismo encabezado autorizado. La tabla `weekly_class_summaries` guarda los conteos para mantener el contenido fijo en los reintentos y registrar el envío. La tarea queda a la espera de `RESEND_API_KEY` si falta ese secreto.
+
 ### Comprobación diaria de Supabase Free
 
 GitHub Actions consulta cada mañana los productos, los paquetes y la disponibilidad pública. Cada consulta usa la clave publicable y solo solicita una fila. Revisá **Actions → Mantener Supabase activo** si alguna consulta falla o si GitHub indica que el flujo quedó deshabilitado. Si Supabase avisa de una pausa, abrí el proyecto `brazada` en su Dashboard y usá **Resume project** si ya está pausado.

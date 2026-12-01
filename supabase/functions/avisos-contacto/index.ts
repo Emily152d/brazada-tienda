@@ -1,4 +1,5 @@
 type Cursor = { through_at: string; pending_through_at: string | null };
+type WeeklySummary = { week_start: string; scheduled_classes: number; pending_classes: number };
 
 const reply = (body: string, status = 200) => new Response(body, { status });
 const panelUrl = "https://emilynatacion.com/solicitudes.html#mensajes";
@@ -21,11 +22,13 @@ Deno.serve(async (request) => {
   if (!resendKey) return reply("Avisos sin activar");
 
   // Supabase REST usa la credencial de servidor. La clave nunca sale al navegador.
-  async function database<T>(table: string, params: Record<string, string>, data?: object): Promise<T> {
+  async function database<T>(
+    table: string, params: Record<string, string>, data?: object, method = data ? "PATCH" : "GET"
+  ): Promise<T> {
     const url = new URL(`/rest/v1/${table}`, dbUrl);
     url.search = new URLSearchParams(params).toString();
     const result = await fetch(url, {
-      method: data ? "PATCH" : "GET",
+      method,
       headers: {
         apikey: serviceKey!,
         Authorization: `Bearer ${serviceKey}`,
@@ -39,7 +42,54 @@ Deno.serve(async (request) => {
     return await result.json();
   }
 
+  async function sendEmail(subject: string, message: string, idempotencyKey: string) {
+    // https://resend.com/docs/dashboard/emails/idempotency-keys
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey
+      },
+      body: JSON.stringify({
+        from: "Emily Natación <no-reply@correo.emilynatacion.com>",
+        to: [recipient],
+        subject,
+        text: message
+      }),
+      signal: AbortSignal.timeout(10_000)
+    });
+    if (!response.ok) throw Error(`Resend: ${response.status}`);
+  }
+
+  const weekly = new URL(request.url).searchParams.get("resumen") === "semanal";
   try {
+    if (weekly) {
+      const [summary] = await database<WeeklySummary[]>("rpc/prepare_weekly_class_summary", {}, {}, "POST");
+      if (!summary) return reply("Sin resumen pendiente");
+      const start = new Date(`${summary.week_start}T00:00:00Z`);
+      const end = new Date(start);
+      end.setUTCDate(end.getUTCDate() + 6);
+      const date = new Intl.DateTimeFormat("es-CR", { dateStyle: "long", timeZone: "UTC" });
+      await sendEmail(
+        "Tu agenda semanal de Emily Natación",
+        [
+          "Hola, Emily.",
+          "",
+          `Semana del ${date.format(start)} al ${date.format(end)}.`,
+          `Clases programadas esta semana: ${summary.scheduled_classes}`,
+          `Clases pendientes por reprogramar: ${summary.pending_classes}`,
+          "",
+          "Ver agenda: https://emilynatacion.com/clases.html#panel"
+        ].join("\n"),
+        `agenda-emily/${summary.week_start}`
+      );
+      await database("weekly_class_summaries", { week_start: `eq.${summary.week_start}`, sent_at: "is.null" }, {
+        sent_at: new Date().toISOString()
+      });
+      return reply("Resumen semanal enviado");
+    }
+
     const [cursor] = await database<Cursor[]>("contact_notification_cursor", {
       singleton: "eq.true", select: "through_at,pending_through_at"
     });
@@ -72,30 +122,18 @@ Deno.serve(async (request) => {
       if (!claimed.length) return reply("Aviso en proceso");
     }
 
-    // https://resend.com/docs/dashboard/emails/idempotency-keys
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        "Content-Type": "application/json",
-        "Idempotency-Key": `contacto-emily/${new Date(cutoff).toISOString()}`
-      },
-      body: JSON.stringify({
-        from: "Emily Natación <no-reply@correo.emilynatacion.com>",
-        to: [recipient],
-        subject: "Hay nuevas solicitudes en Emily Natación",
-        text: `Tenés consultas de contacto o inscripciones en lista de espera. Revisalas en tu panel privado: ${panelUrl}`
-      }),
-      signal: AbortSignal.timeout(10_000)
-    });
-    if (!response.ok) throw Error(`Resend: ${response.status}`);
+    await sendEmail(
+      "Hay nuevas solicitudes en Emily Natación",
+      `Tenés consultas de contacto o inscripciones en lista de espera. Revisalas en tu panel privado: ${panelUrl}`,
+      `contacto-emily/${new Date(cutoff).toISOString()}`
+    );
 
     await database<Cursor[]>("contact_notification_cursor", {
       ...filter, pending_through_at: `eq.${cutoff}`
     }, { through_at: cutoff, pending_through_at: null });
     return reply("Aviso enviado");
   } catch (error) {
-    console.error("No se pudo procesar el aviso de contacto", error instanceof Error ? error.message : "error desconocido");
+    console.error(weekly ? "No se pudo procesar el resumen semanal" : "No se pudo procesar el aviso de contacto", error instanceof Error ? error.message : "error desconocido");
     return reply("No se pudo procesar el aviso", 502);
   }
 });
