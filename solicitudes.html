@@ -45,7 +45,7 @@
     <nav class="navlinks" aria-label="Navegación principal"><a href="index.html">Tienda</a><a href="clases.html">Clases</a><a href="contacto.html">Contacto</a><a href="https://www.instagram.com/emily.natacion" target="_blank" rel="noopener">Instagram</a></nav>
   </div></header>
   <main id="main" class="wrap">
-    <section class="hero" style="padding-bottom:20px"><div><h1>Futuros <em>alumnos</em></h1><p class="hero-copy">Las personas que usaron el recomendador de paquetes y los mensajes de la página de contacto.</p></div></section>
+    <section class="hero" style="padding-bottom:20px"><div><h1>Solicitudes y <em>pedidos</em></h1><p class="hero-copy">Seguimiento de consultas, lista de espera y pedidos de la tienda.</p></div></section>
     <section class="content-section" style="padding-top:0"><div id="app"><p class="muted">Cargando…</p></div></section>
   </main>
   <div class="rope" aria-hidden="true"></div>
@@ -53,35 +53,93 @@
   <script>
   (()=>{const sb=supabase.createClient("https://zdrtfhnppwvoxnphfnkg.supabase.co","sb_publishable_EyMnwp0U5d4yaKGndamxXQ_wVxhkC8c",{auth:{persistSession:true,autoRefreshToken:true}});
   const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const app=document.getElementById("app");let tab="solicitudes",reqs=[],msgs=[],q="";
+  const app=document.getElementById("app");let tab=location.hash==="#mensajes"?"mensajes":"solicitudes",reqs=[],msgs=[],orders=[],q="";
+  const orderStatuses=["recibido","confirmado","pagado","entregado","cancelado"];
+  const deliveries={clase:"Entrega en clase",gam:"Mensajería GAM",correos:"Correos de Costa Rica"};
   const fmtDate=s=>new Date(s).toLocaleString("es-CR",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Costa_Rica"});
   const money=n=>"₡"+Math.round(Number(n)||0).toLocaleString("en-US").replace(/,/g,".");
   const wa=t=>{const d=String(t||"").replace(/\D/g,"");return d.length>=8?`https://wa.me/${d.length===8?"506"+d:d}`:""};
   function render(){const term=q.toLowerCase();
-    const tabs=`<div class="tabs" role="tablist"><button role="tab" data-tab="solicitudes" aria-selected="${tab==="solicitudes"}">Recomendador (${reqs.length})</button><button role="tab" data-tab="mensajes" aria-selected="${tab==="mensajes"}">Contacto (${msgs.filter(m=>!m.leido).length} sin leer)</button></div>`;
-    const tools=`<div class="toolbar"><input class="search" id="q" type="search" placeholder="Buscar por nombre, objetivo u horario" value="${esc(q)}" aria-label="Buscar"><button class="btn btn-outline" data-action="reload">Actualizar</button></div>`;
+    const choices=[
+      ["solicitudes",`Recomendador (${reqs.length})`],
+      ["mensajes",`Contacto (${msgs.filter(m=>!m.leido&&m.motivo!=="Lista de espera").length} sin leer)`],
+      ["espera",`Lista de espera (${msgs.filter(m=>!m.leido&&m.motivo==="Lista de espera").length})`],
+      ["pedidos",`Pedidos (${orders.filter(o=>o.status==="recibido").length} nuevos)`]
+    ];
+    const tabs=`<div class="tabs" role="tablist" aria-label="Solicitudes y pedidos">${choices.map(([id,label])=>`<button role="tab" id="tab-${id}" aria-controls="tab-content" tabindex="${tab===id?0:-1}" data-tab="${id}" aria-selected="${tab===id}">${label}</button>`).join("")}</div>`;
+    const tools=`<div class="toolbar"><input class="search" id="q" type="search" placeholder="Buscar en esta bandeja" value="${esc(q)}" aria-label="Buscar"><button class="btn btn-outline" data-action="reload">Actualizar</button></div>`;
     let body;
     if(tab==="solicitudes"){const list=reqs.filter(r=>JSON.stringify(r).toLowerCase().includes(term));
       body=list.length?list.map(r=>{const link=wa(r.contacto);return`<article class="req"><div class="req-top"><h3>${esc(r.nombre||"Sin nombre")}${r.para_quien?` · <span class="muted" style="font-weight:500">${esc(r.para_quien)}</span>`:""}</h3><time>${fmtDate(r.created_at)}</time></div>
       <dl><dt>Objetivo</dt><dd>${esc(r.objetivos)}</dd><dt>Experiencia</dt><dd>${esc(r.experiencia)}</dd><dt>Horarios</dt><dd>${esc(r.disponibilidad)}</dd><dt>Personas</dt><dd>${esc(r.personas??"")}</dd>
       <dt>Recomendado</dt><dd><span class="pill">${r.paquete_clases} clases · ${r.paquete_personas} pers. · ${money(r.paquete_precio)}</span> ${esc(r.tipo_clase||"")}</dd>${r.contacto?`<dt>Contacto</dt><dd>${esc(r.contacto)}</dd>`:""}</dl>
       <div class="actions" style="margin-top:12px">${link?`<a class="btn btn-agua" href="${link}" target="_blank" rel="noopener">Escribir por WhatsApp</a>`:""}<button class="btn btn-danger" data-del-req="${r.id}">Eliminar</button></div></article>`}).join(""):'<p class="empty">Todavía no hay solicitudes.</p>';
-    }else{const list=msgs.filter(m=>JSON.stringify(m).toLowerCase().includes(term));
-      body=list.length?list.map(m=>{const link=wa(m.telefono);return`<article class="req${m.leido?"":" unread"}"><div class="req-top"><h3>${esc(m.nombre)} <span class="pill">${esc(m.motivo||"")}</span></h3><time>${fmtDate(m.created_at)}</time></div><p style="white-space:pre-wrap">${esc(m.mensaje)}</p><p class="muted">${esc(m.telefono||"")} ${m.correo?`· <a href="mailto:${esc(m.correo)}">${esc(m.correo)}</a>`:""}</p>
-      <div class="actions">${link?`<a class="btn btn-agua" href="${link}" target="_blank" rel="noopener">WhatsApp</a>`:""}${m.leido?"":`<button class="btn btn-outline" data-read="${m.id}">Marcar leído</button>`}<button class="btn btn-danger" data-del-msg="${m.id}">Eliminar</button></div></article>`}).join(""):'<p class="empty">No hay mensajes.</p>';}
-    app.innerHTML=tabs+tools+`<div class="req-list">${body}</div>`;
-    const qi=document.getElementById("q");qi.oninput=()=>{q=qi.value;const pos=qi.selectionStart;render();const n=document.getElementById("q");n.focus();n.setSelectionRange(pos,pos)};}
+    }else if(tab==="pedidos"){
+      const list=orders.filter(o=>[o.number,o.customer_name,o.phone,o.status].join(" ").toLowerCase().includes(term));
+      body=list.length?list.map(o=>`<article class="req">
+        <div class="req-top"><h3>${esc(o.number)} · ${esc(o.customer_name)}</h3><time>${fmtDate(o.created_at)}</time></div>
+        <p><a href="${wa(o.phone)}" target="_blank" rel="noopener">${esc(o.phone)}</a> · ${esc(deliveries[o.delivery])}</p>
+        ${o.address?`<p>${esc(o.address)}</p>`:""}${o.notes?`<p>${esc(o.notes)}</p>`:""}
+        <ul>${o.items.map(item=>`<li>${esc(item.qty)} × ${esc(item.name)} · ${esc(item.color)}${item.size?` · ${esc(item.size)}`:""} · ${money(item.price*item.qty)}</li>`).join("")}</ul>
+        <p><strong>Total ${money(o.total)}</strong></p>
+        <form class="actions order-status" data-id="${esc(o.id)}">
+          <label>Estado <select name="status">${orderStatuses.map(status=>`<option ${o.status===status?"selected":""}>${status}</option>`).join("")}</select></label>
+          <button class="btn btn-outline" type="submit">Guardar estado</button>
+          <p role="status" class="order-feedback"></p>
+        </form></article>`).join(""):'<p class="empty">No hay pedidos para mostrar.</p>';
+    }else{
+      const waiting=tab==="espera";
+      const list=msgs.filter(m=>(m.motivo==="Lista de espera")===waiting&&JSON.stringify(m).toLowerCase().includes(term));
+      if(waiting)list.sort((a,b)=>Number(a.leido)-Number(b.leido)||Date.parse(a.created_at)-Date.parse(b.created_at));
+      body=list.length?list.map(m=>{const link=wa(m.telefono);return`<article class="req${m.leido?"":" unread"}"><div class="req-top"><h3>${esc(m.nombre)} <span class="pill">${waiting?(m.leido?"Contactado":"Por contactar"):esc(m.motivo||"")}</span></h3><time>${fmtDate(m.created_at)}</time></div><p style="white-space:pre-wrap">${esc(m.mensaje)}</p><p class="muted">${esc(m.telefono||"")} ${m.correo?`· <a href="mailto:${esc(m.correo)}">${esc(m.correo)}</a>`:""}</p>
+      <div class="actions">${link?`<a class="btn btn-agua" href="${link}" target="_blank" rel="noopener">WhatsApp</a>`:""}${m.leido?"":`<button class="btn btn-outline" data-read="${m.id}">${waiting?"Marcar contactado":"Marcar leído"}</button>`}<button class="btn btn-danger" data-del-msg="${m.id}">Eliminar</button></div></article>`}).join(""):(waiting?'<p class="empty">No hay personas anotadas.</p>':'<p class="empty">No hay mensajes.</p>');}
+    app.innerHTML=tabs+`<div id="tab-content" role="tabpanel" aria-labelledby="tab-${tab}">${tools}<p id="panel-feedback" role="status"></p><div class="req-list">${body}</div></div>`;
+    const qi=document.getElementById("q");qi.oninput=()=>{q=qi.value;const pos=qi.selectionStart;render();const n=document.getElementById("q");n.focus();if(pos!==null)n.setSelectionRange(pos,pos)};}
   async function load(){const {data:{session}}=await sb.auth.getSession();
     if(!session){app.innerHTML='<div class="panel" style="max-width:560px"><h2>Ingresá para continuar</h2><p class="muted">Ingresá con tu cuenta de profesora o soporte en la página de clases.</p><a class="btn btn-lila" href="clases.html#ingresar">Ingresar</a></div>';return}
     const {data:prof}=await sb.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
     if(!["profe","soporte"].includes(prof?.role)){app.innerHTML='<div class="panel" style="max-width:560px"><h2>Sin acceso</h2><p class="muted">Esta página está disponible para cuentas de profesora y soporte.</p></div>';return}
-    const [a,b]=await Promise.all([sb.from("recommendation_requests").select("*").order("created_at",{ascending:false}).limit(300),sb.from("contact_messages").select("*").order("created_at",{ascending:false}).limit(300)]);
-    if(a.error||b.error){app.innerHTML='<p class="error">No pudimos cargar los datos. Revisá que la base de datos esté actualizada.</p>';return}
-    reqs=a.data;msgs=b.data;render();}
+    const [recommendations,contact,waitlist,shop]=await Promise.all([
+      sb.from("recommendation_requests").select("*").order("created_at",{ascending:false}).limit(300),
+      sb.from("contact_messages").select("*").or("motivo.neq.Lista de espera,motivo.is.null").order("created_at",{ascending:false}).limit(300),
+      sb.from("contact_messages").select("*").eq("motivo","Lista de espera").order("leido").order("created_at").limit(300),
+      sb.from("store_orders").select("*").order("created_at",{ascending:false}).limit(300)
+    ]);
+    if([recommendations,contact,waitlist,shop].some(response=>response.error)){
+      app.innerHTML='<p class="error">No pudimos cargar los datos. Revisá que la base de datos esté actualizada.</p>';return;
+    }
+    reqs=recommendations.data;msgs=[...contact.data,...waitlist.data];orders=shop.data;render();}
+  function selectTab(id){tab=id;q="";render();document.getElementById("tab-"+id).focus()}
+  app.addEventListener("keydown",e=>{
+    const current=e.target.closest("[data-tab]");
+    if(!current||!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
+    const tabs=[...app.querySelectorAll("[data-tab]")],i=tabs.indexOf(current);
+    const next=e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;
+    e.preventDefault();selectTab(tabs[next].dataset.tab);
+  });
+  app.addEventListener("submit",async e=>{
+    const form=e.target.closest(".order-status");
+    if(!form)return;
+    e.preventDefault();
+    const button=form.querySelector("button"),output=form.querySelector(".order-feedback");
+    const status=form.elements.status.value;
+    button.disabled=true;output.textContent="Guardando…";
+    const {data,error}=await sb.from("store_orders").update({status}).eq("id",form.dataset.id).select("id").maybeSingle();
+    button.disabled=false;
+    if(error||!data){output.textContent="No se pudo guardar el estado.";return}
+    orders=orders.map(o=>o.id===form.dataset.id?{...o,status}:o);
+    const label=app.querySelector("#tab-pedidos");
+    label.textContent=`Pedidos (${orders.filter(o=>o.status==="recibido").length} nuevos)`;
+    output.textContent="Estado guardado.";
+  });
   app.addEventListener("click",async e=>{const el=e.target.closest("button");if(!el)return;
-    if(el.dataset.tab){tab=el.dataset.tab;render();return}
+    if(el.dataset.tab){selectTab(el.dataset.tab);return}
     if(el.dataset.action==="reload"){load();return}
-    if(el.dataset.read){await sb.from("contact_messages").update({leido:true}).eq("id",el.dataset.read);msgs=msgs.map(m=>m.id===el.dataset.read?{...m,leido:true}:m);render();return}
+    if(el.dataset.read){
+      el.disabled=true;
+      const {data,error}=await sb.from("contact_messages").update({leido:true}).eq("id",el.dataset.read).select("id").maybeSingle();
+      if(error||!data){el.disabled=false;document.getElementById("panel-feedback").textContent="No se pudo guardar el cambio.";return}
+      msgs=msgs.map(m=>m.id===el.dataset.read?{...m,leido:true}:m);render();return}
     const id=el.dataset.delReq||el.dataset.delMsg;if(id&&confirm("¿Eliminar este registro?")){const t=el.dataset.delReq?"recommendation_requests":"contact_messages";const {error}=await sb.from(t).delete().eq("id",id);if(!error){reqs=reqs.filter(r=>r.id!==id);msgs=msgs.filter(m=>m.id!==id);render()}}});
   load();})();
   </script>

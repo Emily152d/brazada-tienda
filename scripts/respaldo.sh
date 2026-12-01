@@ -8,7 +8,7 @@ PYTHON=${EMILY_BACKUP_PYTHON:-/usr/bin/python3}
 BASE=${EMILY_BACKUP_DIR:-"$HOME/Respaldos/emily-natacion"}
 STAMP=$(date +%Y-%m-%d-%H%M%S)
 DEST="$BASE/$STAMP"
-TABLES="class_types schedule plans packages profiles students bookings payments products booking_settings contact_messages recommendation_requests"
+TABLES="class_types schedule plans packages profiles students bookings payments products booking_settings contact_messages recommendation_requests store_orders contact_notification_cursor"
 
 umask 077
 mkdir -p "$BASE"

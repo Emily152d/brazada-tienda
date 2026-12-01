@@ -155,7 +155,6 @@
     .teacher-card { display:grid; grid-template-columns:.8fr 1.2fr; gap:clamp(25px,5vw,60px); align-items:center; padding:clamp(20px,4vw,42px); background:var(--surface); border:1px solid var(--line); border-radius:28px; }
     .teacher-photo { min-height:270px; border-radius:21px; background:var(--agua) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='2' opacity='.35'%3E%3Cpath d='M0 10c15-10 45-10 60 0s45 10 60 0'/%3E%3Cpath d='M0 30c15-10 45-10 60 0s45 10 60 0'/%3E%3Cpath d='M0 50c15-10 45-10 60 0s45 10 60 0'/%3E%3C/g%3E%3C/svg%3E") repeat-x bottom/120px 60px; display:grid; place-items:center; padding:20px; text-align:center; color:var(--agua-ink); }
     .teacher-photo img { width:min(230px,82%); height:auto; }
-    .teacher-photo span { display:block; font-size:.8rem; margin-top:8px; color:#040205; }
     .teacher-copy h2 { font-size:clamp(2rem,4vw,3rem); margin:0 0 12px; }
     .teacher-copy p { color:var(--muted); margin:0; }
     .facts { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
@@ -375,6 +374,7 @@
         <form class="rec-shop" id="rec-productos" hidden><div><strong>¿No sabés qué elegir?</strong><p>Contanos para quién es y qué necesitás, y te sugerimos productos.</p></div><div class="rec-shop-row"><input name="necesidad" required maxlength="500" placeholder="Ej.: mi hijo de 7 años empieza clases y se le empañan las gafas" aria-label="Describí lo que necesitás"><button class="btn btn-lila" type="submit">Recomendarme</button></div><div id="rec-out" aria-live="polite"></div></form>
         <p class="results" id="result-count" aria-live="polite"></p>
         <div class="grid" id="product-grid"></div>
+        <div id="catalog-status" role="status"></div>
         <div class="empty" id="empty-state" hidden><h3>No encontramos productos</h3><p>Probá con otra búsqueda o quitá los filtros.</p><button class="btn btn-outline" type="button" data-action="clear-filters">Quitar filtros</button></div>
       </div>
     </section>
@@ -397,14 +397,13 @@
           <div class="teacher-photo">
             <div>
               <img src="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily-blanco.webp" width="758" height="384" alt="Emily Natación" loading="lazy" decoding="async">
-              <span>Foto de la profe</span>
             </div>
           </div>
           <div class="teacher-copy">
             <h2>Profe Emily Duncan</h2>
-            <p>Soy Emily, profesora de natación para niños y adultos. Todo lo que vendo aquí lo uso o lo recomiendo en clase, así que si tenés dudas con una talla o con qué gafas elegir, preguntame por WhatsApp.</p>
-            <div class="facts"><span class="fact">Clases para niños y adultos</span><span class="fact">Asesoría de tallas sin costo</span><span class="fact">Entrega en la piscina</span></div>
-            <p><a class="ig-link" href="https://www.instagram.com/emily.natacion" target="_blank" rel="noopener">Seguila en Instagram: @emily.natacion</a> · <a class="ig-link" href="clases.html">Conocé las clases</a> · <a class="ig-link" href="contacto.html">Contacto</a></p>
+            <p>Emily enseña natación desde los primeros encuentros con el agua hasta el entrenamiento para aguas abiertas. Conocé cómo trabaja y elegí por dónde querés empezar.</p>
+            <div class="facts"><span class="fact">Niños y personas adultas</span><span class="fact">Preparación para aguas abiertas</span></div>
+            <p><a class="btn btn-lila" href="entrenadora.html">Conocé a la profe Emily</a></p>
           </div>
         </article>
       </div>
@@ -467,38 +466,30 @@
       "Amarillo":"#FFD23F","Plateado":"#C3CCD6","Azul":"#2F6FDB","Transparente":"#CFEFF7","Coral":"#FF7A59","Turquesa":"#2EC4B6"
     };
     const CAT_NAMES = { gafas:"Gafas",gorras:"Gorras",entrenamiento:"Entrenamiento",trajes:"Trajes de baño",accesorios:"Accesorios" };
-    const PRODUCTS = [
-      {id:"gafas-junior",cat:"gafas",nombre:"Gafas Junior Antiempañante",precio:6500,para:"Niños",corto:"Ajuste cómodo para tus primeras brazadas.",desc:"Gafas para niños de 6 a 12 años, con ajuste suave y lentes antiempañantes para ver con claridad durante la clase.",profe:"Son las que uso con mis alumnos de 6 a 12 años: ajustan sin apretar y no se empañan.",colores:["Lila","Celeste","Rosa"],tallas:null,tallaNombre:"Edad",dibujo:"gafas",tag:"recomendado",detalles:["Recomendadas para edades de 6 a 12 años.","Puente y correa ajustables para un sello cómodo.","Lentes antiempañantes para piscina." ]},
-      {id:"gafas-entreno",cat:"gafas",nombre:"Gafas de Entrenamiento",precio:9900,para:"Adultos",corto:"Lente claro para piscina techada.",desc:"Gafas cómodas para entrenamiento frecuente en piscina techada. Su lente claro ayuda a mantener una visión natural bajo techo.",colores:["Negro","Celeste","Transparente"],tallas:null,tallaNombre:"Talla",dibujo:"gafas",tag:null,detalles:["Lente claro para piscinas techadas.","Correa ajustable para un calce firme.","Diseñadas para sesiones frecuentes." ]},
-      {id:"gafas-espejo",cat:"gafas",nombre:"Gafas Espejadas Pro",precio:14900,para:"Adultos",corto:"Protección UV para nadar al aire libre.",desc:"Gafas con lente espejado para entrenar al aire libre. La protección UV ayuda a cuidar tus ojos cuando nadás bajo el sol.",colores:["Plateado","Azul","Lila"],tallas:null,tallaNombre:"Talla",dibujo:"gafas",tag:"nuevo",detalles:["Lente espejado para reducir el brillo.","Protección UV para piscina al aire libre.","Correa ajustable de buen soporte." ]},
-      {id:"gorra-silicona",cat:"gorras",nombre:"Gorra de Silicona",precio:5500,para:"Todos",corto:"Ayuda a proteger el pelo del cloro.",desc:"Gorra flexible de silicona para cubrir el cabello y ayudar a reducir el contacto con el cloro. Disponible en tallas para niño y adulto.",profe:"Dura más que la de tela y protege mejor el pelo del cloro.",colores:["Lila","Celeste","Negro","Blanco"],tallas:["Niño","Adulto"],tallaNombre:"Talla",dibujo:"gorra",tag:"recomendado",detalles:["Material flexible de silicona.","Disponible en talla de niño y adulto.","Se enjuaga con facilidad después de la clase." ]},
-      {id:"gorra-lycra",cat:"gorras",nombre:"Gorra de Lycra",precio:3900,para:"Niños",corto:"Cómoda para los más pequeños; no jala el pelo.",desc:"Gorra suave de lycra, cómoda para los más pequeños y fácil de poner. No jala el pelo al retirarla.",colores:["Celeste","Rosa","Amarillo"],tallas:["Niño","Adulto"],tallaNombre:"Talla",dibujo:"gorra",tag:null,detalles:["Tela suave que no jala el pelo.","Fácil de poner y quitar.","Disponible en talla de niño y adulto." ]},
-      {id:"tabla",cat:"entrenamiento",nombre:"Tabla de Nado",precio:8500,para:"Todos",corto:"Practique la patada con buen apoyo.",desc:"Tabla de nado liviana que brinda apoyo para practicar la patada y mejorar la posición de las piernas. La Junior es para menores de 10 años.",profe:"La base para aprender a patear bien. La Junior es para menores de 10 años.",colores:["Celeste","Lila","Amarillo"],tallas:["Junior","Adulto"],tallaNombre:"Tamaño",dibujo:"tabla",tag:"recomendado",detalles:["Ayuda a trabajar la patada por separado.","Tamaño Junior recomendado para menores de 10 años.","Espuma liviana fácil de sujetar." ]},
-      {id:"pull-buoy",cat:"entrenamiento",nombre:"Pull Buoy",precio:7500,para:"Adultos",corto:"Aísle las piernas y practique la brazada.",desc:"Flotador para colocar entre las piernas y concentrarse en la técnica de brazos y la posición del cuerpo.",colores:["Lila","Celeste"],tallas:null,tallaNombre:"Talla",dibujo:"pullbuoy",tag:null,detalles:["Diseñado para entrenar la brazada.","Se coloca entre los muslos.","Liviano y fácil de llevar." ]},
-      {id:"manoplas",cat:"entrenamiento",nombre:"Manoplas de Entrenamiento",precio:8900,para:"Adultos",corto:"Sienta mejor el agarre del agua.",desc:"Manoplas para trabajar el agarre y la fuerza de la brazada. Elegí una talla cómoda para tu mano.",colores:["Celeste","Lila","Negro"],tallas:["S","M","L"],tallaNombre:"Talla",dibujo:"manoplas",tag:null,detalles:["Para practicar el agarre del agua.","Correa ajustable para sujetarlas a la mano.","Tallas S, M y L." ]},
-      {id:"aletas",cat:"entrenamiento",nombre:"Aletas Cortas de Silicona",precio:18500,para:"Todos",corto:"Impulso y control para tus entrenamientos.",desc:"Aletas cortas de silicona para trabajar la patada con control en piscina. Seleccioná tu talla de pie.",colores:["Celeste","Lila","Amarillo"],tallas:["32-33","34-35","36-37","38-39","40-41","42-43"],tallaNombre:"Talla de pie",dibujo:"aletas",tag:"ultimas",detalles:["Diseño corto para entrenamientos en piscina.","Silicona flexible y cómoda.","Elegí la talla según tu número de calzado." ]},
-      {id:"traje-dama",cat:"trajes",nombre:"Traje Enterizo Dama",precio:24900,para:"Adultos",corto:"Tela resistente al cloro para entrenar.",desc:"Traje enterizo de natación con tela resistente al cloro y calce pensado para acompañar tus entrenamientos.",colores:["Negro/Lila","Azul/Celeste","Coral/Negro"],tallas:["XS","S","M","L","XL"],tallaNombre:"Talla",dibujo:"traje",tag:"recomendado",detalles:["Tela resistente al cloro.","Diseño enterizo para nadar con comodidad.","Cambio de talla sujeto a condiciones de higiene." ]},
-      {id:"jammer",cat:"trajes",nombre:"Jammer Caballero",precio:19900,para:"Adultos",corto:"Calce firme para tus sesiones de piscina.",desc:"Jammer de natación de largo a la rodilla, pensado para un calce firme y cómodo durante el entrenamiento.",colores:["Negro/Celeste","Azul/Lila"],tallas:["28","30","32","34","36"],tallaNombre:"Talla",dibujo:"jammer",tag:null,detalles:["Largo a la rodilla para entrenar.","Cintura elástica con cordón ajustable.","Tallas numéricas del 28 al 36." ]},
-      {id:"traje-nina",cat:"trajes",nombre:"Traje de Baño Niña",precio:15900,para:"Niños",corto:"Enterizo con protección UV 50+.",desc:"Traje de baño enterizo para niña con protección UV 50+, listo para clases y juegos en el agua.",colores:["Lila/Celeste","Rosa/Lila","Turquesa/Amarillo"],tallas:["4","6","8","10","12","14"],tallaNombre:"Talla",dibujo:"trajenina",tag:null,detalles:["Protección UV 50+.","Diseño enterizo cómodo para nadar.","Tallas infantiles del 4 al 14." ]},
-      {id:"boxer-nino",cat:"trajes",nombre:"Bóxer de Natación Niño",precio:12900,para:"Niños",corto:"Bóxer cómodo para la clase de natación.",desc:"Bóxer de natación para niño con cintura ajustable y calce cómodo para moverse con libertad en la piscina.",colores:["Celeste/Negro","Azul/Amarillo","Lila/Negro"],tallas:["4","6","8","10","12","14"],tallaNombre:"Talla",dibujo:"boxer",tag:null,detalles:["Cintura elástica con ajuste.","Diseño cómodo para clases de natación.","Tallas infantiles del 4 al 14." ]},
-      {id:"tapones",cat:"accesorios",nombre:"Tapones de Silicona",precio:2500,para:"Todos",corto:"Incluye estuche para guardarlos.",desc:"Tapones de silicona reutilizables para ayudar a evitar que entre agua en los oídos. Incluye estuche.",colores:["Celeste","Lila","Amarillo"],tallas:null,tallaNombre:"Talla",dibujo:"tapones",tag:null,detalles:["Silicona suave y reutilizable.","Incluye estuche de guardado.","Enjuagalos y dejalos secar después de usarlos." ]},
-      {id:"toalla",cat:"accesorios",nombre:"Toalla de Microfibra",precio:9500,para:"Todos",corto:"Secado rápido, 70 x 140 cm.",desc:"Toalla de microfibra liviana y compacta, de secado rápido. Medida: 70 x 140 cm.",colores:["Lila","Celeste","Turquesa"],tallas:null,tallaNombre:"Talla",dibujo:"toalla",tag:null,detalles:["Medida de 70 x 140 cm.","Secado rápido después de nadar.","Liviana para llevar a clase." ]},
-      {id:"bolso",cat:"accesorios",nombre:"Bolso de Malla",precio:7900,para:"Todos",corto:"Llevá tu equipo mojado con ventilación.",desc:"Bolso de malla para transportar el equipo de natación mojado y dejar que circule el aire.",colores:["Negro","Lila","Celeste"],tallas:null,tallaNombre:"Talla",dibujo:"bolso",tag:null,detalles:["Malla ventilada para guardar equipo mojado.","Cordón ajustable para cerrar.","Cómodo para llevar a tus clases." ]},
-      {id:"kit",cat:"accesorios",nombre:"Kit Primera Clase",precio:12900,para:"Todos",corto:"Gafas Junior, gorra de silicona y tapones.",desc:"Todo lo esencial para empezar: gafas Junior, gorra de silicona y tapones. Por separado cuesta ₡14.500, así que con el kit ahorra ₡1.600.",profe:"Es lo que pido para la primera clase. Con esto ya podés empezar.",colores:["Lila","Celeste","Rosa"],tallas:["Niño","Adulto"],tallaNombre:"Talla de gorra",dibujo:"kit",tag:"recomendado",detalles:["Incluye gafas Junior, gorra de silicona y tapones.","El kit cuesta ₡12.900; por separado suma ₡14.500.","Una opción práctica para tu primera clase." ]}
-    ];
-    // Los productos vienen de Supabase (Emily los edita en su panel); esta lista queda como respaldo si no hay conexión.
+    const PRODUCTS = [];
+    let catalogStatus="loading", cartNotice="";
     const PRODUCTS_URL = "https://zdrtfhnppwvoxnphfnkg.supabase.co/rest/v1/products?select=*&activo=eq.true&order=orden";
     const SUPABASE_KEY = "sb_publishable_EyMnwp0U5d4yaKGndamxXQ_wVxhkC8c";
+    function validCartLine(line) {
+      const p=findProduct(line.id);
+      return p&&!p.agotado&&p.colores.includes(line.color)&&(p.tallas?p.tallas.includes(line.size):!line.size);
+    }
     async function loadProducts() {
+      catalogStatus="loading";renderProducts();renderCart();
       try {
-        const res = await fetch(PRODUCTS_URL, { headers: { apikey: SUPABASE_KEY } });
-        if (!res.ok) return;
-        const rows = await res.json();
-        if (!Array.isArray(rows) || !rows.length) return;
-        PRODUCTS.splice(0, PRODUCTS.length, ...rows.map(r => ({ ...r, desc: r.descripcion, tallaNombre: r.talla_nombre, tallas: r.tallas && r.tallas.length ? r.tallas : null, detalles: r.detalles || [], profe: r.profe || "" })));
-        cart = cart.filter(x => findProduct(x.id)); saveCart();
-        setupFilters(); renderCount(); renderCart(); renderFeature();
-      } catch (_) { /* sin conexión: se queda la lista de respaldo */ }
+        const res=await fetch(PRODUCTS_URL,{headers:{apikey:SUPABASE_KEY}});
+        if(!res.ok)throw Error("Catálogo no disponible");
+        const rows=await res.json();
+        if(!Array.isArray(rows))throw Error("Catálogo no disponible");
+        PRODUCTS.splice(0,PRODUCTS.length,...rows.map(r=>({...r,desc:r.descripcion,tallaNombre:r.talla_nombre,tallas:r.tallas?.length?r.tallas:null,detalles:r.detalles||[]})));
+        const available=cart.filter(validCartLine);
+        if(available.length!==cart.length)cartNotice="Quitamos del carrito artículos que ya no están disponibles en la variante elegida.";
+        cart=available;saveCart();
+        catalogStatus="ready";
+      }catch{
+        catalogStatus="error";
+      }
+      setupFilters();renderCount();renderCart();renderFeature();
     }
 
     const state = { size:"", color:"", category:"todo", audience:"Todos", recommended:false, search:"", activeProduct:null, selectedColor:0, selectedSize:"", quantity:1, view:"carrito", delivery:"clase", order:null };
@@ -532,7 +523,7 @@
     }
 
     function loadCart() {
-      try { const raw=localStorage.getItem("brazada-cart"); const parsed=raw?JSON.parse(raw):[]; return Array.isArray(parsed)?parsed.filter(x=>x&&typeof x.id==="string"&&Number.isInteger(x.qty)&&x.qty>0&&PRODUCTS.some(p=>p.id===x.id)):[]; }
+      try { const raw=localStorage.getItem("brazada-cart"); const parsed=raw?JSON.parse(raw):[]; return Array.isArray(parsed)?parsed.filter(x=>x&&typeof x.id==="string"&&Number.isInteger(x.qty)&&x.qty>0):[]; }
       catch (_) { return []; }
     }
     function saveCart() { try { localStorage.setItem("brazada-cart",JSON.stringify(cart)); } catch (_) {} }
@@ -546,10 +537,12 @@
       return `<article class="product-card">${tagHTML(p.tag,p.agotado)}<div class="art-tile">${draw(p.dibujo,c.main,c.accent,p.nombre)}</div><div class="card-body"><p class="card-kicker">${CAT_NAMES[p.cat]} · ${p.para}${p.para==="Niños"?'<span class="kids-badge">Emily Kids</span>':""}</p><h3>${escapeHTML(p.nombre)}</h3><p class="product-short">${escapeHTML(p.corto)}</p><span class="card-price">${money(p.precio)}</span><div class="swatches" role="img" aria-label="Colores disponibles">${p.colores.map(n=>colorSwatch(n)).join("")}</div></div><button class="card-hit" type="button" data-action="open-product" data-id="${p.id}" aria-label="Ver ${escapeHTML(p.nombre)}"></button></article>`;
     }
     function renderProducts() {
+      const status=$("#catalog-status");
+      status.innerHTML=catalogStatus==="loading"?"<p>Cargando catálogo…</p>":catalogStatus==="error"?'<p>No pudimos cargar el catálogo.</p><button type="button" class="btn btn-outline" data-action="retry-products">Reintentar</button>':PRODUCTS.length?"":"<p>Por ahora no hay productos disponibles.</p>";
       const list=PRODUCTS.filter(p=>(state.category==="todo"||p.cat===state.category)&&(state.audience==="Todos"||p.para==="Todos"||p.para===state.audience)&&(!state.recommended||p.tag==="recomendado")&&(!state.size||(p.tallas||[]).includes(state.size))&&(!state.color||p.colores.includes(state.color))&&(`${p.nombre} ${p.corto} ${p.cat} ${p.colores.join(" ")}`.toLowerCase().includes(state.search.toLowerCase())));
       $("#product-grid").innerHTML=list.map(productCard).join("");
       $("#result-count").textContent=`${list.length} ${list.length===1?"producto encontrado":"productos encontrados"}`;
-      $("#empty-state").hidden=list.length>0; $("#product-grid").hidden=list.length===0;
+      $("#empty-state").hidden=!PRODUCTS.length||list.length>0; $("#product-grid").hidden=catalogStatus!=="ready"||list.length===0;
     }
     function setupFilters() {
       const cats=[["todo","Todo"],...Object.entries(CAT_NAMES)];
@@ -580,23 +573,28 @@
       const content=$("#cart-content"),foot=$("#cart-foot");
       if(state.view==="datos") { renderForm(); return; }
       if(state.view==="listo") { renderSuccess(); return; }
-      if(!cart.length) {
-        content.innerHTML=`<div class="empty-cart"><h3>Tu carrito está vacío</h3><p>Podés elegir tus productos y volver aquí cuando querás.</p><button class="btn btn-lila" type="button" data-action="close-cart" onclick="document.getElementById('tienda').scrollIntoView({behavior:'smooth'})">Ver productos</button></div>`;
+      if(catalogStatus!=="ready"){
+        content.innerHTML=catalogStatus==="loading"?"<p>Consultando disponibilidad…</p>":'<p>No pudimos comprobar la disponibilidad de tu carrito.</p><button class="btn btn-outline" type="button" data-action="retry-products">Reintentar</button>';
         foot.innerHTML="";return;
       }
-      content.innerHTML=cart.map((line,i)=>{const p=findProduct(line.id);if(!p)return "";const c=splitColor(line.color||p.colores[0]);return `<div class="cart-line"><div class="mini-art">${draw(p.dibujo,c.main,c.accent,p.nombre)}</div><div><p class="line-name">${escapeHTML(p.nombre)}</p><p class="line-sub">${escapeHTML(line.color||p.colores[0])}${line.size?` · ${escapeHTML(line.size)}`:""}</p><span class="line-price">${money(p.precio)} c/u</span><div class="line-actions"><div class="stepper"><button type="button" data-action="line-qty" data-index="${i}" data-delta="-1" aria-label="Reducir cantidad">−</button><output>${line.qty}</output><button type="button" data-action="line-qty" data-index="${i}" data-delta="1" aria-label="Aumentar cantidad">+</button></div><button type="button" class="remove" data-action="remove-line" data-index="${i}">Quitar</button></div></div><strong>${money(p.precio*line.qty)}</strong></div>`;}).join("");
+      const notice=cartNotice?`<p role="status">${escapeHTML(cartNotice)}</p>`:"";
+      if(!cart.length) {
+        content.innerHTML=notice+`<div class="empty-cart"><h3>Tu carrito está vacío</h3><p>Podés elegir tus productos y volver aquí cuando querás.</p><button class="btn btn-lila" type="button" data-action="close-cart" onclick="document.getElementById('tienda').scrollIntoView({behavior:'smooth'})">Ver productos</button></div>`;
+        foot.innerHTML="";return;
+      }
+      content.innerHTML=notice+cart.map((line,i)=>{const p=findProduct(line.id);if(!p)return "";const c=splitColor(line.color||p.colores[0]);return `<div class="cart-line"><div class="mini-art">${draw(p.dibujo,c.main,c.accent,p.nombre)}</div><div><p class="line-name">${escapeHTML(p.nombre)}</p><p class="line-sub">${escapeHTML(line.color||p.colores[0])}${line.size?` · ${escapeHTML(line.size)}`:""}</p><span class="line-price">${money(p.precio)} c/u</span><div class="line-actions"><div class="stepper"><button type="button" data-action="line-qty" data-index="${i}" data-delta="-1" aria-label="Reducir cantidad">−</button><output>${line.qty}</output><button type="button" data-action="line-qty" data-index="${i}" data-delta="1" aria-label="Aumentar cantidad">+</button></div><button type="button" class="remove" data-action="remove-line" data-index="${i}">Quitar</button></div></div><strong>${money(p.precio*line.qty)}</strong></div>`;}).join("");
       foot.innerHTML=`<div class="subtotal-row"><span>Subtotal</span><strong>${money(subtotal())}</strong></div><button class="btn btn-lila" type="button" data-action="checkout">Continuar con el pedido</button>`;
     }
     function renderForm() {
       const selected=CONFIG.entregas.find(d=>d.id===state.delivery)||CONFIG.entregas[0];
       const prevForm=$("#order-form"),prev=prevForm?Object.fromEntries(new FormData(prevForm)):(state.formData||null);
-      $("#cart-content").innerHTML=`<form class="order-form" id="order-form" novalidate><div class="field"><label for="customer-name">Nombre completo</label><input id="customer-name" name="name" autocomplete="name" required aria-describedby="name-error"><p class="error" id="name-error"></p></div><div class="field"><label for="customer-phone">Teléfono</label><input id="customer-phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="8888-8888" required aria-describedby="phone-error"><p class="error" id="phone-error"></p></div><fieldset class="field"><legend>Forma de entrega</legend>${CONFIG.entregas.map(d=>`<label class="delivery-choice"><input type="radio" name="delivery" value="${d.id}" ${state.delivery===d.id?"checked":""}><span><strong>${escapeHTML(d.nombre)}</strong><small>${escapeHTML(d.detalle)}</small></span><span class="delivery-cost">${d.costo?money(d.costo):"Gratis"}</span></label>`).join("")}</fieldset><div class="field" id="address-wrap" ${selected.direccion?"":"hidden"}><label for="customer-address">Dirección exacta</label><textarea id="customer-address" name="address" aria-describedby="address-error" ${selected.direccion?"required":""} placeholder="Provincia, cantón, señas y punto de referencia"></textarea><p class="error" id="address-error"></p></div><div class="field"><label for="customer-notes">Notas (opcional)</label><textarea id="customer-notes" name="notes" placeholder="Contanos cualquier detalle útil"></textarea></div><div class="form-summary"><div class="subtotal-row"><span>Subtotal</span><strong>${money(subtotal())}</strong></div><div class="subtotal-row"><span>Entrega</span><strong>${selected.costo?money(selected.costo):"Gratis"}</strong></div><div class="total-row"><span>Total</span><strong>${money(subtotal()+selected.costo)}</strong></div></div><button class="btn btn-lila" type="submit">Confirmar pedido</button></form><button class="back-button" type="button" data-action="back-cart">Volver al carrito</button>`;
+      $("#cart-content").innerHTML=`<form class="order-form" id="order-form" novalidate><div class="field"><label for="customer-name">Nombre completo</label><input id="customer-name" name="name" maxlength="100" autocomplete="name" required aria-describedby="name-error"><p class="error" id="name-error"></p></div><div class="field"><label for="customer-phone">Teléfono</label><input id="customer-phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="8888-8888" required aria-describedby="phone-error"><p class="error" id="phone-error"></p></div><fieldset class="field"><legend>Forma de entrega</legend>${CONFIG.entregas.map(d=>`<label class="delivery-choice"><input type="radio" name="delivery" value="${d.id}" ${state.delivery===d.id?"checked":""}><span><strong>${escapeHTML(d.nombre)}</strong><small>${escapeHTML(d.detalle)}</small></span><span class="delivery-cost">${d.costo?money(d.costo):"Gratis"}</span></label>`).join("")}</fieldset><div class="field" id="address-wrap" ${selected.direccion?"":"hidden"}><label for="customer-address">Dirección exacta</label><textarea id="customer-address" name="address" maxlength="400" aria-describedby="address-error" ${selected.direccion?"required":""} placeholder="Provincia, cantón, señas y punto de referencia"></textarea><p class="error" id="address-error"></p></div><div class="field"><label for="customer-notes">Notas (opcional)</label><textarea id="customer-notes" name="notes" maxlength="400" placeholder="Contanos cualquier detalle útil"></textarea></div><div class="form-summary"><div class="subtotal-row"><span>Subtotal</span><strong>${money(subtotal())}</strong></div><div class="subtotal-row"><span>Entrega</span><strong>${selected.costo?money(selected.costo):"Gratis"}</strong></div><div class="total-row"><span>Total</span><strong>${money(subtotal()+selected.costo)}</strong></div></div><p>Emily recibirá los datos del pedido para darle seguimiento. <a href="privacidad.html">Cómo usamos tus datos</a>.</p><p class="error" id="order-error" role="alert"></p><button class="btn btn-lila" type="submit">Registrar pedido</button></form><button class="back-button" type="button" data-action="back-cart">Volver al carrito</button>`;
       $("#cart-foot").innerHTML="";
       if(prev){[["customer-name","name"],["customer-phone","phone"],["customer-address","address"],["customer-notes","notes"]].forEach(([id,k])=>{const el=$("#"+id);if(el&&prev[k])el.value=prev[k];});const r=$(`#order-form input[name="delivery"][value="${state.delivery}"]`);if(r)r.focus();}
     }
     function renderSuccess() {
       const o=state.order;if(!o)return;
-      $("#cart-content").innerHTML=`<p>Pedido <strong>${escapeHTML(o.number)}</strong> · Total <strong>${money(o.total)}</strong></p><div class="success-step"><h3>1. Enviá tu pedido por WhatsApp</h3><a class="btn btn-agua" href="${o.wa}" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a><p>La profe confirma por este medio que haya disponibilidad de los productos y tallas.</p></div><div class="success-step"><h3>2. Pagá con SINPE Móvil</h3><p>Después de confirmar la disponibilidad, hacé la transferencia y enviá el comprobante en el mismo chat.</p><div class="sinpe-box"><div class="copy-row"><span>Número: <strong id="sinpe-number">${escapeHTML(CONFIG.sinpe.numero)}</strong></span><button class="copy-btn" type="button" data-action="copy" data-copy="${escapeHTML(CONFIG.sinpe.numero)}">Copiar número</button></div><div class="copy-row"><span>Nombre: <strong id="sinpe-name">${escapeHTML(CONFIG.sinpe.nombre)}</strong></span><button class="copy-btn" type="button" data-action="copy" data-copy="${escapeHTML(CONFIG.sinpe.nombre)}">Copiar nombre</button></div><div class="copy-row"><span>Total: <strong>${money(o.total)}</strong></span><button class="copy-btn" type="button" data-action="copy" data-copy="${money(o.total)}">Copiar total</button></div></div></div><details class="message-details"><summary>Ver mensaje del pedido</summary><div class="message-text" id="order-message">${escapeHTML(o.message)}</div><button class="copy-btn" type="button" data-action="copy-message">Copiar mensaje</button></details>`;
+      $("#cart-content").innerHTML=`<p>Pedido recibido <strong>${escapeHTML(o.number)}</strong> · Total <strong>${money(o.total)}</strong></p><div class="success-step"><h3>1. Enviá tu pedido por WhatsApp</h3><a class="btn btn-agua" href="${o.wa}" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a><p>La profe confirma por este medio que haya disponibilidad de los productos y tallas.</p></div><div class="success-step"><h3>2. Pagá con SINPE Móvil</h3><p>Después de confirmar la disponibilidad, hacé la transferencia y enviá el comprobante en el mismo chat.</p><div class="sinpe-box"><div class="copy-row"><span>Número: <strong id="sinpe-number">${escapeHTML(CONFIG.sinpe.numero)}</strong></span><button class="copy-btn" type="button" data-action="copy" data-copy="${escapeHTML(CONFIG.sinpe.numero)}">Copiar número</button></div><div class="copy-row"><span>Nombre: <strong id="sinpe-name">${escapeHTML(CONFIG.sinpe.nombre)}</strong></span><button class="copy-btn" type="button" data-action="copy" data-copy="${escapeHTML(CONFIG.sinpe.nombre)}">Copiar nombre</button></div><div class="copy-row"><span>Total: <strong>${money(o.total)}</strong></span><button class="copy-btn" type="button" data-action="copy" data-copy="${money(o.total)}">Copiar total</button></div></div></div><details class="message-details"><summary>Ver mensaje del pedido</summary><div class="message-text" id="order-message">${escapeHTML(o.message)}</div><button class="copy-btn" type="button" data-action="copy-message">Copiar mensaje</button></details>`;
       $("#cart-foot").innerHTML=`<button class="btn btn-lila" style="width:100%" type="button" data-action="finish">Seguir comprando</button>`;
     }
     function selectedDelivery() { return CONFIG.entregas.find(d=>d.id===state.delivery)||CONFIG.entregas[0]; }
@@ -608,19 +606,51 @@
       renderForm();
     }
     function phoneValid(phone) { return /^\d{8}$/.test(String(phone).replace(/[\s-]/g,"")); }
-    function submitOrder(form) {
+    async function submitOrder(form) {
+      if(state.sendingOrder||catalogStatus!=="ready"||!cart.length)return;
       const data=new FormData(form),name=String(data.get("name")||"").trim(),phone=String(data.get("phone")||"").trim(),address=String(data.get("address")||"").trim(),notes=String(data.get("notes")||"").trim(),d=selectedDelivery();
       let valid=true;
       $("#name-error").textContent=name?"":"Escribí tu nombre completo."; if(!name)valid=false;
       $("#phone-error").textContent=phoneValid(phone)?"":"Escribí un teléfono de Costa Rica de 8 dígitos."; if(!phoneValid(phone))valid=false;
       $("#address-error").textContent=(!d.direccion||address)?"":"Escribí la dirección exacta para esta entrega."; if(d.direccion&&!address)valid=false;
       if(!valid){const bad=$("#name-error").textContent?$("#customer-name"):$("#phone-error").textContent?$("#customer-phone"):$("#customer-address");bad.focus();return;}
-      const orderNo="BRZ-"+String(Math.floor(1000+Math.random()*9000));
-      const total=subtotal()+d.costo;
-      const lines=cart.map((line,i)=>{const p=findProduct(line.id);return `${line.qty} × ${p.nombre} (${line.color}${line.size?`, ${line.size}`:""}) ${money(p.precio*line.qty)}`;});
+      const payload={p_name:name,p_phone:phone.replace(/[\s-]/g,""),p_delivery:d.id,p_address:d.direccion?address:null,p_notes:notes,p_items:cart.map(line=>({...line,price:findProduct(line.id).precio}))};
+      const signature=JSON.stringify(payload);
+      if(state.orderAttempt?.signature!==signature)state.orderAttempt={signature,id:crypto.randomUUID()};
+      const button=form.querySelector("button[type=submit]");
+      $("#order-error").textContent="";
+      state.sendingOrder=true;button.disabled=true;
+      let orderNo,total;
+      try{
+        const res=await fetch(new URL("/rest/v1/rpc/submit_store_order",PRODUCTS_URL),{
+          method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},
+          body:JSON.stringify({...payload,p_id:state.orderAttempt.id})
+        });
+        const result=await res.json();
+        if(!res.ok){
+          if(result.code==="P0001")throw Error(result.message);
+          throw Error("No pudimos registrar el pedido. Intentá de nuevo.");
+        }
+        [{order_number:orderNo,order_total:total}]=result;
+      }catch(error){
+        const output=$("#order-error");
+        if(output)output.textContent=error.message.startsWith("Cambió")?error.message:"No pudimos registrar el pedido. Revisá los datos e intentá de nuevo.";
+        if(error.message.startsWith("Cambió")){
+          state.view="carrito";
+          await loadProducts();
+          cartNotice=error.message;
+          renderCart();
+        }
+        return;
+      }finally{
+        state.sendingOrder=false;button.disabled=false;
+      }
+      const lines=payload.p_items.map(line=>{const p=findProduct(line.id);return `${line.qty} × ${p.nombre} (${line.color}${line.size?`, ${line.size}`:""}) ${money(p.precio*line.qty)}`;});
       const msg=["Hola, quiero confirmar este pedido de Emily Natación.",`Pedido: ${orderNo}`,"",...lines,"",`Subtotal: ${money(subtotal())}`,`Entrega: ${d.nombre} ${d.costo?money(d.costo):"Gratis"}`,`Total: ${money(total)}`,"",`Nombre: ${name}`,`Teléfono: ${phone}`,...(d.direccion?[`Dirección: ${address}`]:[]),...(notes?[`Notas: ${notes}`]:[]),"","Pago por SINPE Móvil. Te envío el comprobante por aquí."].join("\n");
       const base=CONFIG.whatsapp?`https://wa.me/${encodeURIComponent(CONFIG.whatsapp)}`:"https://wa.me/";
       state.order={number:orderNo,total,message:msg,wa:`${base}?text=${encodeURIComponent(msg)}`};
+      cart=[];saveCart();renderCount();
+      state.formData=null;state.orderAttempt=null;
       state.view="listo";renderCart();focusFirst($("#cart-dialog"));
     }
     function showToast() { const t=$("#toast");t.classList.add("show");clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove("show"),4500); }
@@ -645,7 +675,7 @@
       if(el.dataset.size!==undefined){state.selectedSize=el.dataset.size;renderProductModal();return;}
       if(action==="open-product")openProduct(el.dataset.id);
       if(action==="close-product")$("#product-dialog").close();
-      if(action==="open-cart"){state.view="carrito";renderCart();$("#cart-dialog").showModal();focusFirst($("#cart-dialog"));}
+      if(action==="open-cart"){state.view=state.order?"listo":"carrito";renderCart();$("#cart-dialog").showModal();focusFirst($("#cart-dialog"));}
       if(action==="close-cart")$("#cart-dialog").close();
       if(action==="modal-qty"){state.quantity=Math.max(1,Math.min(10,state.quantity+Number(el.dataset.delta)));renderProductModal();}
       if(action==="add-cart"){
@@ -654,8 +684,9 @@
         if(found)found.qty=Math.min(10,found.qty+state.quantity);else cart.push({id:p.id,color,size:state.selectedSize,qty:state.quantity});
         saveCart();renderCount();$("#product-dialog").close();showToast();
       }
-      if(action==="checkout"){state.view="datos";renderCart();focusFirst($("#cart-dialog"));}
-      if(action==="back-cart"){const f=$("#order-form");if(f)state.formData=Object.fromEntries(new FormData(f));state.view="carrito";renderCart();}
+      if(action==="retry-products"){loadProducts();}
+      if(action==="checkout"&&catalogStatus==="ready"){state.view="datos";renderCart();focusFirst($("#cart-dialog"));}
+      if(action==="back-cart"&&!state.sendingOrder){const f=$("#order-form");if(f)state.formData=Object.fromEntries(new FormData(f));state.view="carrito";renderCart();}
       if(action==="line-qty"){const line=cart[Number(el.dataset.index)];if(line){line.qty=Math.max(1,Math.min(10,line.qty+Number(el.dataset.delta)));saveCart();renderCount();renderCart();}}
       if(action==="remove-line"){cart.splice(Number(el.dataset.index),1);saveCart();renderCount();renderCart();}
       if(action==="clear-filters"){state.size="";state.color="";state.category="todo";state.audience="Todos";state.recommended=false;state.search="";$("#search").value="";setupFilters();}
@@ -668,7 +699,7 @@
     $("#recommended-filter").addEventListener("click",()=>{state.recommended=!state.recommended;$("#recommended-filter").setAttribute("aria-pressed",String(state.recommended));renderProducts();});
     $("#search").addEventListener("input",e=>{state.search=e.target.value.trim();renderProducts();});
     document.addEventListener("change",e=>{
-      if(e.target.name==="delivery"){state.delivery=e.target.value;renderForm();}
+      if(e.target.name==="delivery"&&!state.sendingOrder){state.delivery=e.target.value;renderForm();}
     });
     document.addEventListener("submit",e=>{
       if(e.target.id==="order-form"){e.preventDefault();submitOrder(e.target);}

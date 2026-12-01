@@ -42,7 +42,7 @@
   <aside class="announcement" aria-label="Aviso">Clases de natación · Pago por SINPE Móvil · Costa Rica</aside>
   <header class="header"><div class="wrap navrow">
     <a class="brand" href="index.html" aria-label="Emily Natación, tienda"><picture><source srcset="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily-blanco.webp" media="(prefers-color-scheme: dark)"><img src="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily.webp" width="758" height="384" alt="Emily Natación"></picture></a>
-    <nav class="navlinks" aria-label="Navegación principal"><a href="index.html">Tienda</a><a href="clases.html">Clases</a><a href="contacto.html">Contacto</a><a href="https://www.instagram.com/emily.natacion" target="_blank" rel="noopener">Instagram</a></nav>
+    <nav class="navlinks" aria-label="Navegación principal"><a href="index.html">Tienda</a><a href="clases.html">Clases</a><a href="entrenadora.html">La profe</a><a href="contacto.html">Contacto</a><a href="https://www.instagram.com/emily.natacion" target="_blank" rel="noopener">Instagram</a></nav>
   </div></header>
   <main id="main" class="wrap">
     <section class="hero"><div><h1>Hablemos de tu <em>próxima brazada</em></h1><p class="hero-copy">¿Dudas sobre clases, paquetes, Aqua Fit o tallas? Dejale un mensaje a la profe Emily y te responde lo antes posible.</p></div></section>
@@ -56,30 +56,51 @@
           <div class="field"><label for="cf-nombre">Nombre</label><input id="cf-nombre" name="nombre" required maxlength="100" autocomplete="name"><p class="error" id="e-nombre"></p></div>
           <div class="field"><label for="cf-tel">Teléfono</label><input id="cf-tel" name="telefono" inputmode="tel" maxlength="30" autocomplete="tel" placeholder="8888-8888"><p class="error" id="e-telefono"></p></div>
           <div class="field"><label for="cf-correo">Correo (opcional)</label><input id="cf-correo" name="correo" type="email" maxlength="255" autocomplete="email"><p class="error" id="e-correo"></p></div>
-          <div class="field"><label for="cf-motivo">Motivo</label><select id="cf-motivo" name="motivo"><option>Clases</option><option>Paquetes</option><option>Aqua Fit</option><option>Tienda</option><option>Otro</option></select></div>
+          <div class="field"><label for="cf-motivo">Motivo</label><select id="cf-motivo" name="motivo"><option>Clases</option><option>Paquetes</option><option>Aqua Fit</option><option>Tienda</option><option>Otro</option><option>Lista de espera</option></select></div>
         </div>
-        <div class="field" style="margin-top:14px"><label for="cf-msg">Mensaje</label><textarea id="cf-msg" name="mensaje" required maxlength="1500"></textarea><p class="error" id="e-mensaje"></p></div>
-        <p class="form-note">Dejá un teléfono o un correo para que la profe pueda responderte.</p>
+        <div class="field" style="margin-top:14px"><label id="cf-msg-label" for="cf-msg">Mensaje</label><textarea id="cf-msg" name="mensaje" required maxlength="1500"></textarea><p class="error" id="e-mensaje"></p></div>
+        <p class="form-note" id="cf-note">Dejá un teléfono o un correo para que la profe pueda responderte.</p>
         <p style="margin-top:14px"><button class="btn btn-lila" type="submit">Enviar mensaje</button></p>
         <div id="cf-out" aria-live="polite"></div>
       </form>
     </div></section>
   </main>
   <div class="rope" aria-hidden="true"></div>
-  <footer><div class="wrap"><div class="footer-row"><a class="brand" href="index.html" aria-label="Emily Natación, tienda"><picture><source srcset="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily-blanco.webp" media="(prefers-color-scheme: dark)"><img src="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily.webp" width="758" height="384" alt="Emily Natación"></picture></a><div class="footer-links"><a href="index.html">Tienda</a><a href="clases.html">Clases</a><a href="contacto.html">Contacto</a><a href="https://www.instagram.com/emily.natacion" target="_blank" rel="noopener">Instagram</a><a href="privacidad.html">Privacidad</a></div></div><p class="fineprint">Clases de natación con Emily Duncan · Costa Rica.</p></div></footer>
+  <footer><div class="wrap"><div class="footer-row"><a class="brand" href="index.html" aria-label="Emily Natación, tienda"><picture><source srcset="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily-blanco.webp" media="(prefers-color-scheme: dark)"><img src="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily.webp" width="758" height="384" alt="Emily Natación"></picture></a><div class="footer-links"><a href="index.html">Tienda</a><a href="clases.html">Clases</a><a href="entrenadora.html">La profe</a><a href="contacto.html">Contacto</a><a href="https://www.instagram.com/emily.natacion" target="_blank" rel="noopener">Instagram</a><a href="privacidad.html">Privacidad</a></div></div><p class="fineprint">Clases de natación con Emily Duncan · Costa Rica.</p></div></footer>
   <script>
   (()=>{const sb=supabase.createClient("https://zdrtfhnppwvoxnphfnkg.supabase.co","sb_publishable_EyMnwp0U5d4yaKGndamxXQ_wVxhkC8c",{auth:{persistSession:false}});
   const f=document.getElementById("contact-form"),out=document.getElementById("cf-out");
-  f.addEventListener("submit",async e=>{e.preventDefault();out.innerHTML="";const d=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,String(v).trim()]));const err={};
+  const topic=f.elements.motivo,button=f.querySelector('button[type="submit"]');
+  const waitlist=()=>topic.value==="Lista de espera";
+  function updateTopic(){
+    document.getElementById("cf-msg-label").textContent=waitlist()?"Disponibilidad horaria":"Mensaje";
+    document.getElementById("cf-msg").placeholder=waitlist()?"Ej. martes después de las 4 p. m.":"";
+    document.getElementById("cf-note").textContent=waitlist()?"Dejá los datos de contacto de la persona adulta. Emily te escribirá cuando tenga un horario para ofrecerte.":"Dejá un teléfono o un correo para que la profe pueda responderte.";
+    button.textContent=waitlist()?"Anotarme en la lista":"Enviar mensaje";
+  }
+  if(new URLSearchParams(location.search).get("motivo")==="espera"){
+    topic.value="Lista de espera";
+    document.querySelector(".hero h1").textContent="Lista de espera para clases";
+    document.querySelector(".hero-copy").textContent="Contanos en qué horarios podés asistir y cómo contactarte cuando se abra un cupo.";
+    document.querySelector('label[for="cf-nombre"]').textContent="Nombre de la persona adulta";
+  }
+  topic.addEventListener("change",updateTopic);
+  updateTopic();
+  f.addEventListener("submit",async e=>{e.preventDefault();out.innerHTML="";out.className="";const d=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,String(v).trim()]));const err={};
     if(!d.nombre)err.nombre="Escribí tu nombre.";if(d.telefono&&!/^[0-9+\-\s()]{8,30}$/.test(d.telefono))err.telefono="Revisá el teléfono.";
     if(d.correo&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo))err.correo="Revisá el correo.";if(!d.telefono&&!d.correo)err.telefono="Dejá un teléfono o un correo.";
-    if(!d.mensaje)err.mensaje="Escribí tu mensaje.";
+    if(!d.mensaje)err.mensaje=waitlist()?"Indicá en qué horarios podés asistir.":"Escribí tu mensaje.";
     ["nombre","telefono","correo","mensaje"].forEach(k=>document.getElementById("e-"+k).textContent=err[k]||"");if(Object.keys(err).length)return;
     const btn=f.querySelector("button");btn.disabled=true;btn.textContent="Enviando…";
     const {error}=await sb.from("contact_messages").insert({nombre:d.nombre,telefono:d.telefono||null,correo:d.correo||null,motivo:d.motivo,mensaje:d.mensaje});
-    btn.disabled=false;btn.textContent="Enviar mensaje";
+    btn.disabled=false;updateTopic();
     if(error){out.innerHTML='<p class="error">No pudimos enviar el mensaje. Escribile a la profe por WhatsApp al 8330-7672.</p>';return}
-    f.reset();out.innerHTML='<p class="sent">¡Mensaje enviado! La profe Emily te va a responder pronto.</p>';});})();
+    const waiting=waitlist();
+    f.reset();
+    if(waiting)topic.value="Lista de espera";
+    updateTopic();
+    out.textContent=waiting?"¡Ya estás en la lista de espera! Emily te contactará si se abre un cupo compatible.":"¡Mensaje enviado! La profe Emily te va a responder pronto.";
+    out.className="sent";});})();
   </script>
 </body>
 </html>

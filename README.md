@@ -34,9 +34,9 @@ Identidad según el brandbook de Emily Natación (`PRODUCT.md`): logos en `asset
 ## Mantenimiento
 
 - **Supabase activo:** `.github/workflows/mantener-supabase.yml` consulta la base cada 3 días para que el plan gratuito no la pause. Ojo: GitHub desactiva las tareas programadas si el repositorio pasa 60 días sin cambios; si llega un correo de GitHub avisando, se reactiva en la pestaña Actions.
-- **Respaldo semanal:** `scripts/respaldo.sh` exporta un snapshot de Postgres a `~/Respaldos/emily-natacion/AAAA-MM-DD-HHMMSS/` y conserva los 12 más recientes. Incluye reservas, catálogo, paquetes y mensajes. La tarea de macOS se ejecuta los domingos a las 9:00 y registra el resultado en `respaldo.log`. Usa la sesión de la CLI de Supabase. La restauración de identidades de Auth y archivos de Storage se gestiona aparte.
+- **Respaldo semanal:** `scripts/respaldo.sh` exporta un snapshot de Postgres a `~/Respaldos/emily-natacion/AAAA-MM-DD-HHMMSS/` y conserva los 12 más recientes. Incluye reservas, catálogo, paquetes, pedidos y mensajes. La tarea de macOS se ejecuta los domingos a las 9:00 y registra el resultado en `respaldo.log`. Usa la sesión de la CLI de Supabase. La restauración de identidades de Auth y archivos de Storage se gestiona aparte.
 - **Privacidad:** `privacidad.html` (Ley 8968, cambios y cancelaciones). El registro pide aceptarla.
-- **Productos:** viven en la tabla `products` de Supabase. Emily los edita en Panel → Productos (precio, textos, colores, tallas, etiqueta, agotado, visible, agregar nuevos). La tienda los lee al cargar; si no hay conexión usa la lista `PRODUCTS` de `index.html` como respaldo (puede quedar desactualizada, no es la fuente de verdad).
+- **Productos:** viven en la tabla `products` de Supabase. Emily los edita en Panel → Productos (precio, textos, colores, tallas, etiqueta, agotado, visible, agregar nuevos). La tienda los lee al cargar; cuando la consulta falla muestra la opción de reintentar.
 - **Asistencia:** en Panel → Agenda, las clases que ya empezaron muestran "Asistió" / "No vino" (y "Deshacer"). Las familias ven el registro en Mis clases → Anteriores.
 - **App instalable:** `manifest.webmanifest` + íconos en `assets/` (Android: "Instalar app"; iPhone: "Agregar a pantalla de inicio").
 
@@ -53,3 +53,16 @@ Sin desplegar la función, los formularios muestran un mensaje de error y el res
 - Re-desplegar la función: `supabase functions deploy recomendar --no-verify-jwt`. Usa los paquetes y productos de la base de datos; el paquete y precio final salen de la tabla, no del modelo, y solo se muestran productos que existen.
 - `contacto.html`: formulario público que guarda en `contact_messages`.
 - `solicitudes.html`: página privada de la profe (ingresar con la cuenta de profe en `clases.html`). También hay un botón en su panel.
+
+### Avisos de contacto y lista de espera
+
+La función privada `avisos-contacto` agrupa las solicitudes nuevas sin leer en un correo con el enlace al panel. El contenido de las consultas queda en Supabase. Para activarla, aplicá la migración `20261201120000_seguimiento.sql` y configurá estos secretos de Edge Functions.
+
+- `CONTACT_ALERT_TO` es la dirección receptora que Emily quiere usar.
+- `RESEND_API_KEY` es una clave de envío del dominio `correo.emilynatacion.com`.
+- `CONTACT_ALERT_JOB_SECRET` es un secreto aleatorio exclusivo para la tarea programada.
+
+Desplegá `avisos-contacto` con `--no-verify-jwt`. La función verifica el secreto de la tarea antes de consultar Supabase. Creá una tarea de Supabase Cron a las 8 a. m. y 4 p. m. de Costa Rica (`0 14,22 * * *` en UTC) con una solicitud POST a `/functions/v1/avisos-contacto`. Guardá el secreto en Vault y envialo en el encabezado `Authorization: Bearer …`. Se envía un resumen únicamente si hay solicitudes nuevas sin leer. Con esta frecuencia, el máximo es de 2 avisos al día y 62 al mes. El remitente es el mismo que usa la recuperación de contraseña. Confirmá el primer envío con una consulta de prueba y verificá la ejecución en Cron y Resend.
+
+- [Programar Edge Functions](https://supabase.com/docs/guides/functions/schedule-functions)
+- [Envío de correos con Resend](https://supabase.com/docs/guides/functions/examples/send-emails)
