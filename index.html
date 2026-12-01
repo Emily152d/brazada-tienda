@@ -69,6 +69,8 @@
     .brand { display:inline-flex; align-items:center; gap:9px; color:var(--ink); text-decoration:none; font:800 1.55rem/1 var(--display); letter-spacing:-.045em; }
     .brand img { display:block; height:46px; width:auto; }
     footer .brand img { height:54px; }
+    .header-actions { display:flex; align-items:center; gap:clamp(6px,1vw,14px); }
+    .account-entry { white-space:nowrap; padding-inline:clamp(10px,1.5vw,18px); font-size:.86rem; }
     .navlinks { display:flex; align-items:center; gap:clamp(12px,2.3vw,30px); }
     .navlinks a { color:var(--muted); text-decoration:none; font-weight:600; font-size:.92rem; }
     .filter-summary { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; }
@@ -258,7 +260,7 @@
     .toast.show { opacity:1;transform:translate(-50%,0);pointer-events:auto; }
 
     .sr-only { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
-    @media (max-width:720px) { html { scroll-padding-top:120px; } .navrow { display:grid; grid-template-columns:1fr auto; gap:0 12px; padding-top:6px; } .navlinks { grid-row:2; grid-column:1/-1; justify-content:space-between; gap:6px; } .cart-open { grid-row:1; grid-column:2; } .hero { grid-template-columns:1fr; padding-top:42px; } .pool-panel { min-height:330px; } .steps { grid-template-columns:repeat(2,minmax(0,1fr)); } .teacher-card { grid-template-columns:1fr; } .teacher-photo { min-height:220px; } }
+    @media (max-width:720px) { html { scroll-padding-top:120px; } .navrow { display:grid; grid-template-columns:1fr auto; gap:0 12px; padding-top:6px; } .navlinks { grid-row:2; grid-column:1/-1; justify-content:space-between; gap:6px; } .header-actions { grid-row:1; grid-column:2; } .hero { grid-template-columns:1fr; padding-top:42px; } .pool-panel { min-height:330px; } .steps { grid-template-columns:repeat(2,minmax(0,1fr)); } .teacher-card { grid-template-columns:1fr; } .teacher-photo { min-height:220px; } }
     @media (min-width:700px) { .grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; } .filters { grid-template-columns:1fr auto; align-items:center; } .filter-row.categories { grid-column:1/-1; } }
     @media (min-width:1000px) { .grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
     @media (max-width:480px) {
@@ -332,9 +334,12 @@
       <nav class="navlinks" aria-label="Navegación principal">
         <a href="#tienda">Tienda</a><a href="clases.html">Clases</a><a href="entrenadora.html">La profe</a><a href="contacto.html">Contacto</a>
       </nav>
-      <button class="cart-open" type="button" data-action="open-cart">
-        Carrito <span class="count" id="cart-count" aria-live="polite">0</span>
-      </button>
+      <div class="header-actions">
+        <a id="store-account" class="btn btn-outline account-entry" href="clases.html#ingresar">Iniciar sesión</a>
+        <button class="cart-open" type="button" data-action="open-cart">
+          Carrito <span class="count" id="cart-count" aria-live="polite">0</span>
+        </button>
+      </div>
     </div>
   </header>
   <main id="inicio" tabindex="-1">
@@ -455,6 +460,7 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
   <script>
     "use strict";
 
@@ -478,6 +484,22 @@
     let catalogStatus="loading", shopOrdersStatus="loading", cartNotice="";
     const PRODUCTS_URL = "https://zdrtfhnppwvoxnphfnkg.supabase.co/rest/v1/products?select=*&activo=eq.true&order=orden";
     const SUPABASE_KEY = "sb_publishable_EyMnwp0U5d4yaKGndamxXQ_wVxhkC8c";
+    const shopAuth=window.supabase?.createClient(new URL(PRODUCTS_URL).origin,SUPABASE_KEY,
+      {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+    let signedIn=false;
+    function updateShopAccount(session){
+      signedIn=Boolean(session?.user);
+      const entry=document.getElementById("store-account");
+      entry.textContent=signedIn?"Mi cuenta":"Iniciar sesión";
+      entry.href=signedIn?"clases.html#cuenta":"clases.html#ingresar";
+      const checkoutNote=document.getElementById("checkout-account");
+      if(checkoutNote)checkoutNote.innerHTML=checkoutAccountNote();
+    }
+    function checkoutAccountNote(){
+      return signedIn?"Vas a poder seguir este pedido en Mi cuenta."
+        :'<a href="clases.html?volver=tienda#ingresar">Iniciá sesión</a> para guardar el pedido en tu cuenta, o continuá como invitado.';
+    }
+
     function validCartLine(line) {
       const p=findProduct(line.id);
       return p&&!p.agotado&&p.colores.includes(line.color)&&(p.tallas?p.tallas.includes(line.size):!line.size);
@@ -527,7 +549,8 @@
         catalogStatus="error";
       }
       await settingsRequest;
-      setupFilters();renderCount();renderCart();renderFeature();
+      shopAuth?.auth.onAuthStateChange((_event,session)=>updateShopAccount(session));
+    setupFilters();renderCount();renderCart();renderFeature();
     }
 
     const state = { size:"", color:"", category:"todo", audience:"Todos", recommended:false, search:"", activeProduct:null, selectedColor:0, selectedSize:"", quantity:1, view:"carrito", delivery:"clase", order:null };
@@ -640,13 +663,13 @@
     function renderForm() {
       const selected=CONFIG.entregas.find(d=>d.id===state.delivery)||CONFIG.entregas[0];
       const prevForm=$("#order-form"),prev=prevForm?Object.fromEntries(new FormData(prevForm)):(state.formData||null);
-      $("#cart-content").innerHTML=`<form class="order-form" id="order-form" novalidate><div class="field"><label for="customer-name">Nombre completo</label><input id="customer-name" name="name" maxlength="100" autocomplete="name" required aria-describedby="name-error"><p class="error" id="name-error"></p></div><div class="field"><label for="customer-phone">Teléfono</label><input id="customer-phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="8888-8888" required aria-describedby="phone-error"><p class="error" id="phone-error"></p></div><fieldset class="field"><legend>Forma de entrega</legend>${CONFIG.entregas.map(d=>`<label class="delivery-choice"><input type="radio" name="delivery" value="${d.id}" ${state.delivery===d.id?"checked":""}><span><strong>${escapeHTML(d.nombre)}</strong><small>${escapeHTML(d.detalle)}</small></span><span class="delivery-cost">${d.costo?money(d.costo):"Gratis"}</span></label>`).join("")}</fieldset><div class="field" id="address-wrap" ${selected.direccion?"":"hidden"}><label for="customer-address">Dirección exacta</label><textarea id="customer-address" name="address" maxlength="400" aria-describedby="address-error" ${selected.direccion?"required":""} placeholder="Provincia, cantón, señas y punto de referencia"></textarea><p class="error" id="address-error"></p></div><div class="field"><label for="customer-notes">Notas (opcional)</label><textarea id="customer-notes" name="notes" maxlength="400" placeholder="Contanos cualquier detalle útil"></textarea></div><div class="form-summary"><div class="subtotal-row"><span>Subtotal</span><strong>${money(subtotal())}</strong></div><div class="subtotal-row"><span>Entrega</span><strong>${selected.costo?money(selected.costo):"Gratis"}</strong></div><div class="total-row" role="status"><span>Total del pedido</span><strong>${money(subtotal()+selected.costo)}</strong></div></div><p>Emily recibirá los datos del pedido para darle seguimiento. <a href="privacidad.html">Cómo usamos tus datos</a>.</p><p id="order-progress" role="status"></p><p class="error" id="order-error" role="alert"></p><button class="btn btn-lila" type="submit">Registrar pedido</button></form><button class="back-button" type="button" data-action="back-cart">Volver al carrito</button>`;
+      $("#cart-content").innerHTML=`<form class="order-form" id="order-form" novalidate><p id="checkout-account">${checkoutAccountNote()}</p><div class="field"><label for="customer-name">Nombre completo</label><input id="customer-name" name="name" maxlength="100" autocomplete="name" required aria-describedby="name-error"><p class="error" id="name-error"></p></div><div class="field"><label for="customer-phone">Teléfono</label><input id="customer-phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="8888-8888" required aria-describedby="phone-error"><p class="error" id="phone-error"></p></div><fieldset class="field"><legend>Forma de entrega</legend>${CONFIG.entregas.map(d=>`<label class="delivery-choice"><input type="radio" name="delivery" value="${d.id}" ${state.delivery===d.id?"checked":""}><span><strong>${escapeHTML(d.nombre)}</strong><small>${escapeHTML(d.detalle)}</small></span><span class="delivery-cost">${d.costo?money(d.costo):"Gratis"}</span></label>`).join("")}</fieldset><div class="field" id="address-wrap" ${selected.direccion?"":"hidden"}><label for="customer-address">Dirección exacta</label><textarea id="customer-address" name="address" maxlength="400" aria-describedby="address-error" ${selected.direccion?"required":""} placeholder="Provincia, cantón, señas y punto de referencia"></textarea><p class="error" id="address-error"></p></div><div class="field"><label for="customer-notes">Notas (opcional)</label><textarea id="customer-notes" name="notes" maxlength="400" placeholder="Contanos cualquier detalle útil"></textarea></div><div class="form-summary"><div class="subtotal-row"><span>Subtotal</span><strong>${money(subtotal())}</strong></div><div class="subtotal-row"><span>Entrega</span><strong>${selected.costo?money(selected.costo):"Gratis"}</strong></div><div class="total-row" role="status"><span>Total del pedido</span><strong>${money(subtotal()+selected.costo)}</strong></div></div><p>Emily recibirá los datos del pedido para darle seguimiento. <a href="privacidad.html">Cómo usamos tus datos</a>.</p><p id="order-progress" role="status"></p><p class="error" id="order-error" role="alert"></p><button class="btn btn-lila" type="submit">Registrar pedido</button></form><button class="back-button" type="button" data-action="back-cart">Volver al carrito</button>`;
       $("#cart-foot").innerHTML="";
       if(prev){[["customer-name","name"],["customer-phone","phone"],["customer-address","address"],["customer-notes","notes"]].forEach(([id,k])=>{const el=$("#"+id);if(el&&prev[k])el.value=prev[k];});const r=$(`#order-form input[name="delivery"][value="${state.delivery}"]`);if(r)r.focus();}
     }
     function renderSuccess() {
       const o=state.order;if(!o)return;
-      $("#cart-content").innerHTML=`<p>Pedido recibido <strong>${escapeHTML(o.number)}</strong> · Total <strong>${money(o.total)}</strong></p><div class="success-step"><h3>1. Enviá tu pedido por WhatsApp</h3><a class="btn btn-agua" href="${o.wa}" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a><p>La profe confirma por este medio que haya disponibilidad de los productos y tallas.</p></div><div class="success-step"><h3>2. Pagá con SINPE Móvil</h3><p>Después de confirmar la disponibilidad, hacé la transferencia y enviá el comprobante en el mismo chat.</p><div class="sinpe-box"><div class="copy-row"><span>Número: <strong id="sinpe-number">${escapeHTML(CONFIG.sinpe.numero)}</strong></span><button class="copy-btn" type="button" data-action="copy" data-copy="${escapeHTML(CONFIG.sinpe.numero)}">Copiar número</button></div><div class="copy-row"><span>Nombre: <strong id="sinpe-name">${escapeHTML(CONFIG.sinpe.nombre)}</strong></span><button class="copy-btn" type="button" data-action="copy" data-copy="${escapeHTML(CONFIG.sinpe.nombre)}">Copiar nombre</button></div><div class="copy-row"><span>Total: <strong>${money(o.total)}</strong></span><button class="copy-btn" type="button" data-action="copy" data-copy="${money(o.total)}">Copiar total</button></div></div></div><details class="message-details"><summary>Ver mensaje del pedido</summary><div class="message-text" id="order-message">${escapeHTML(o.message)}</div><button class="copy-btn" type="button" data-action="copy-message">Copiar mensaje</button></details>`;
+      $("#cart-content").innerHTML=`<p>Pedido recibido <strong>${escapeHTML(o.number)}</strong> · Total <strong>${money(o.total)}</strong></p>${o.savedToAccount?'<p><a href="clases.html#pedidos">Ver en Mis pedidos</a></p>':""}<div class="success-step"><h3>1. Enviá tu pedido por WhatsApp</h3><a class="btn btn-agua" href="${o.wa}" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a><p>La profe confirma por este medio que haya disponibilidad de los productos y tallas.</p></div><div class="success-step"><h3>2. Pagá con SINPE Móvil</h3><p>Después de confirmar la disponibilidad, hacé la transferencia y enviá el comprobante en el mismo chat.</p><div class="sinpe-box"><div class="copy-row"><span>Número: <strong id="sinpe-number">${escapeHTML(CONFIG.sinpe.numero)}</strong></span><button class="copy-btn" type="button" data-action="copy" data-copy="${escapeHTML(CONFIG.sinpe.numero)}">Copiar número</button></div><div class="copy-row"><span>Nombre: <strong id="sinpe-name">${escapeHTML(CONFIG.sinpe.nombre)}</strong></span><button class="copy-btn" type="button" data-action="copy" data-copy="${escapeHTML(CONFIG.sinpe.nombre)}">Copiar nombre</button></div><div class="copy-row"><span>Total: <strong>${money(o.total)}</strong></span><button class="copy-btn" type="button" data-action="copy" data-copy="${money(o.total)}">Copiar total</button></div></div></div><details class="message-details"><summary>Ver mensaje del pedido</summary><div class="message-text" id="order-message">${escapeHTML(o.message)}</div><button class="copy-btn" type="button" data-action="copy-message">Copiar mensaje</button></details>`;
       $("#cart-foot").innerHTML=`<button class="btn btn-lila" style="width:100%" type="button" data-action="finish">Seguir comprando</button>`;
     }
     function selectedDelivery() { return CONFIG.entregas.find(d=>d.id===state.delivery)||CONFIG.entregas[0]; }
@@ -664,8 +687,6 @@
       }
       if(!valid){const bad=$("#name-error").textContent?$("#customer-name"):$("#phone-error").textContent?$("#customer-phone"):$("#customer-address");bad.focus();return;}
       const payload={p_name:name,p_phone:phone.replace(/[\s-]/g,""),p_delivery:d.id,p_address:d.direccion?address:null,p_notes:notes,p_items:cart.map(line=>({...line,price:findProduct(line.id).precio}))};
-      const signature=JSON.stringify(payload);
-      if(state.orderAttempt?.signature!==signature)state.orderAttempt={signature,id:crypto.randomUUID()};
       const button=form.querySelector("button[type=submit]");
       $("#order-error").textContent="";
       const progress=$("#order-progress");
@@ -675,11 +696,18 @@
       close.disabled=true;
       const fields=Array.from(form.elements).filter(field=>field!==button&&!field.disabled);
       fields.forEach(field=>field.disabled=true);
-      let orderNo,total;
+      let orderNo,total,savedToAccount=false;
       try{
+        if(!shopAuth)throw Error("No pudimos verificar la sesión.");
+        const {data:auth,error:authError}=await shopAuth.auth.getSession();
+        if(authError)throw authError;
+        const current=auth.session;
+        const headers={apikey:SUPABASE_KEY,"Content-Type":"application/json"};
+        if(current?.access_token)headers.Authorization="Bearer "+current.access_token;
+        const signature=JSON.stringify([current?.user?.id||null,payload]);
+        if(state.orderAttempt?.signature!==signature)state.orderAttempt={signature,id:crypto.randomUUID()};
         const res=await fetch(new URL("/rest/v1/rpc/submit_store_order",PRODUCTS_URL),{
-          method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},
-          body:JSON.stringify({...payload,p_id:state.orderAttempt.id})
+          method:"POST",headers,body:JSON.stringify({...payload,p_id:state.orderAttempt.id})
         });
         const result=await res.json();
         if(!res.ok){
@@ -687,6 +715,7 @@
           throw Error("No pudimos registrar el pedido. Intentá de nuevo.");
         }
         [{order_number:orderNo,order_total:total}]=result;
+        savedToAccount=Boolean(current?.access_token);
       }catch(error){
         const output=$("#order-error");
         if(output)output.textContent=error.message.startsWith("Cambió")?error.message:"No pudimos registrar el pedido. Revisá los datos e intentá de nuevo.";
@@ -709,7 +738,7 @@
       const lines=payload.p_items.map(line=>{const p=findProduct(line.id);return `${line.qty} × ${p.nombre} (${line.color}${line.size?`, ${line.size}`:""}) ${money(p.precio*line.qty)}`;});
       const msg=["Hola, quiero confirmar este pedido de Emily Natación.",`Pedido: ${orderNo}`,"",...lines,"",`Subtotal: ${money(subtotal())}`,`Entrega: ${d.nombre} ${d.costo?money(d.costo):"Gratis"}`,`Total: ${money(total)}`,"",`Nombre: ${name}`,`Teléfono: ${phone}`,...(d.direccion?[`Dirección: ${address}`]:[]),...(notes?[`Notas: ${notes}`]:[]),"","Pago por SINPE Móvil. Te envío el comprobante por aquí."].join("\n");
       const base=CONFIG.whatsapp?`https://wa.me/${encodeURIComponent(CONFIG.whatsapp)}`:"https://wa.me/";
-      state.order={number:orderNo,total,message:msg,wa:`${base}?text=${encodeURIComponent(msg)}`};
+      state.order={number:orderNo,total,savedToAccount,message:msg,wa:`${base}?text=${encodeURIComponent(msg)}`};
       cart=[];saveCart();renderCount();
       state.formData=null;state.orderAttempt=null;state.removed=null;
       state.view="listo";renderCart();if($("#cart-dialog").open)$("#cart-title").focus();
@@ -817,6 +846,7 @@
     });
     $("#cart-dialog").addEventListener("cancel",e=>{if(state.sendingOrder)e.preventDefault();});
     $("#cart-dialog").addEventListener("click",e=>{if(e.target!==e.currentTarget||state.sendingOrder)return;const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.currentTarget.close();});
+    shopAuth?.auth.onAuthStateChange((_event,session)=>updateShopAccount(session));
     setupFilters();renderCount();renderCart();renderFeature();loadProducts();
   
     document.getElementById("rec-productos").addEventListener("submit",async e=>{e.preventDefault();e.stopPropagation();const f=e.currentTarget,out=$("#rec-out"),btn=f.querySelector("button");

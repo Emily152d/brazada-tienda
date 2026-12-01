@@ -101,6 +101,19 @@
     }
     return `<button class="btn btn-outline" type="button" data-receipt-link="${esc(order.id)}">${order.receipt_link_expires_at?"Generar un nuevo enlace":"Generar enlace para el comprobante"}</button>`;
   }
+  function orderAccountView(order){
+    if(order.account_id)return '<p class="muted" tabindex="-1">Pedido vinculado a una cuenta.</p>';
+    if(order.account_id===undefined)return "";
+    return `<details>
+      <summary>Vincular pedido a una cuenta</summary>
+      <form class="actions order-account-form" data-id="${esc(order.id)}">
+        <p>Verificá el correo con la persona que hizo el pedido.</p>
+        <label>Correo de la cuenta <input name="email" type="email" required></label>
+        <button class="btn btn-outline" type="submit">Vincular cuenta</button>
+        <p class="error" role="status"></p>
+      </form>
+    </details>`;
+  }
   function randomToken(){
     return Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,"0")).join("");
   }
@@ -175,6 +188,7 @@
         <ul>${o.items.map(item=>`<li>${esc(item.qty)} × ${esc(item.name)} · ${esc(item.color)}${item.size?` · ${esc(item.size)}`:""} · ${money(item.price*item.qty)}</li>`).join("")}</ul>
         <p><strong>Total ${money(o.total)}</strong></p>
         <div class="order-receipt">${orderReceiptView(o)}</div>
+        <div class="order-account">${orderAccountView(o)}</div>
         <form class="actions order-status" data-id="${esc(o.id)}">
           <label>Estado <select name="status">${orderStatuses.map(status=>`<option ${o.status===status?"selected":""}>${status}</option>`).join("")}</select></label>
           <button class="btn btn-outline" type="submit">Guardar estado</button>
@@ -268,7 +282,37 @@
     const next=e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;
     e.preventDefault();selectTab(tabs[next].dataset.tab);
   });
+  async function linkOrder(form){
+    const id=form.dataset.id;
+    if(savingOrders.has(id))return;
+    const output=form.querySelector("[role=status]");
+    if(loading){output.textContent="Esperá a que termine de actualizarse la bandeja.";return}
+    const order=orders.find(item=>item.id===id);
+    if(!order)return;
+    const email=form.elements.email.value.trim();
+    if(!confirm(`¿Vincular el pedido ${order.number} a ${email}?`))return;
+    const button=form.querySelector("button");
+    savingOrders.add(id);
+    button.disabled=true;
+    output.textContent="Vinculando cuenta…";
+    try{
+      const {data,error}=await sb.rpc("admin_link_store_order",{p_order:id,p_email:email});
+      if(error||!data)throw Error(error?.code==="P0001"?error.message:"No pudimos vincular el pedido. Intentá de nuevo.");
+      order.account_id=data;
+      const container=app.querySelector(`.order-account-form[data-id="${CSS.escape(id)}"]`)?.closest(".order-account");
+      if(container){
+        const focused=container.contains(document.activeElement)||document.activeElement===document.body;
+        container.innerHTML=orderAccountView(order);
+        if(focused)container.querySelector("p").focus();
+        document.getElementById("panel-feedback").textContent="Pedido vinculado a la cuenta.";
+      }
+    }catch(error){
+      const current=output.isConnected?output:document.getElementById("panel-feedback");
+      if(current)current.textContent=error.message;
+    }finally{savingOrders.delete(id);button.disabled=false;}
+  }
   app.addEventListener("submit",async e=>{
+    if(e.target.matches(".order-account-form")){e.preventDefault();await linkOrder(e.target);return}
     const form=e.target.closest(".order-status");
     if(!form)return;
     e.preventDefault();
