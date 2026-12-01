@@ -1,22 +1,30 @@
-# Consulta Supabase cada 3 días para que el plan gratuito no pause el proyecto por inactividad.
-# Solo lee el catálogo público de planes con la clave pública (la misma de clases.html).
 name: Mantener Supabase activo
 
 on:
   schedule:
-    - cron: "17 14 */3 * *"
+    - cron: "17 14 * * *"
   workflow_dispatch:
 
 permissions: {}
 
 jobs:
-  ping:
+  verificar:
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
-      - name: Consultar el catálogo de planes
+      - name: Verificar las lecturas públicas del sitio
+        env:
+          SUPABASE_URL: https://zdrtfhnppwvoxnphfnkg.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_EyMnwp0U5d4yaKGndamxXQ_wVxhkC8c
         run: |
-          status=$(curl -s -o /dev/null -w "%{http_code}" \
-            "https://zdrtfhnppwvoxnphfnkg.supabase.co/rest/v1/plans?select=name&limit=1" \
-            -H "apikey: sb_publishable_EyMnwp0U5d4yaKGndamxXQ_wVxhkC8c")
-          echo "Supabase respondió $status"
-          test "$status" = "200"
+          set -eu
+          for endpoint in \
+            'products?select=id&activo=eq.true&limit=1' \
+            'packages?select=id&activo=eq.true&limit=1' \
+            'booking_settings?select=self_service_open&limit=1'
+          do
+            curl --fail --silent --show-error --retry 2 --max-time 10 \
+              --output /dev/null --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+              "$SUPABASE_URL/rest/v1/$endpoint"
+            echo "${endpoint%%\?*}: consulta correcta"
+          done

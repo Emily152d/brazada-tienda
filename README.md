@@ -66,3 +66,10 @@ Desplegá `avisos-contacto` con `--no-verify-jwt`. La función verifica el secre
 
 - [Programar Edge Functions](https://supabase.com/docs/guides/functions/schedule-functions)
 - [Envío de correos con Resend](https://supabase.com/docs/guides/functions/examples/send-emails)
+
+### Comprobación diaria de Supabase Free
+
+GitHub Actions consulta cada mañana los productos, los paquetes y la disponibilidad pública. Cada consulta usa la clave publicable y solo solicita una fila. Revisá **Actions → Mantener Supabase activo** si alguna consulta falla o si GitHub indica que el flujo quedó deshabilitado. Si Supabase avisa de una pausa, abrí el proyecto `brazada` en su Dashboard y usá **Resume project** si ya está pausado.
+
+- [Pausas de proyectos Free](https://supabase.com/docs/guides/platform/free-project-pausing)
+- [Ejecuciones programadas en GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
