@@ -521,7 +521,7 @@
     tabs.after(content);
   }
   function toast(text){const el=$("#toast");el.textContent=text;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),3000)}
-  function showDialog(title,html){$("#dialogTitle").textContent=title;dialogBody.innerHTML=html;dialog.showModal()}
+  function showDialog(title,html){$("#dialogTitle").textContent=title;dialogBody.innerHTML=html;if(!dialog.open)dialog.showModal()}
   function closeDialog(){if(dialog.open)dialog.close()}
   function waLink(text){return`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`}
   function busy(button,active){if(button){button.disabled=active;if(active)button.dataset.label=button.textContent;else if(button.dataset.label){button.textContent=button.dataset.label;delete button.dataset.label}}}
@@ -686,6 +686,43 @@
         <button class="btn btn-outline" type="button" data-action="dialog-close">Volver</button></div>
     </form>`);
   }
+  function moveNotice(original,nextStart,groupIds){
+    const next={starts_at:nextStart};
+    const previousSchedule=titleDate(occurrenceDate(original),true)+" a las "+occurrenceTime(original);
+    const newSchedule=titleDate(occurrenceDate(next),true)+" a las "+occurrenceTime(next);
+    const place=classLocation(original.class_type);
+    const message=[
+      "¡Hola! Soy Emily, de Emily Natación. Te aviso que cambié el horario de tu clase de natación.",
+      "Horario anterior: "+previousSchedule,
+      "Nuevo horario: "+newSchedule,
+      "Lugar: "+place,
+      ...(place===UBICACION?["Reservá la piscina del condominio para la nueva hora."]:[]),
+      "Si tenés alguna duda, escribime por acá."
+    ].join("\n");
+    const recipients=new Map();
+    for(const booking of state.bookings){
+      if(!groupIds.has(booking.id)||booking.status!=="reservada"||Date.parse(booking.starts_at)!==Date.parse(nextStart))continue;
+      const student=state.students.find(s=>s.id===booking.student_id);
+      const owner=state.adminUsers.find(u=>u.id===student?.account_id);
+      const phone=waPhone(owner?.phone);
+      if(/^506[0-9]{8}$/.test(phone)&&!recipients.has(phone))recipients.set(phone,owner.name||phone);
+    }
+    const links=[...recipients].map(([phone,name])=>
+      `<a class="btn btn-agua" href="https://wa.me/${phone}?text=${encodeURIComponent(message)}" target="_blank" rel="noopener noreferrer">Avisar por WhatsApp a ${escapeHTML(name)}</a>`
+    ).join("");
+    showDialog("Horario actualizado",`
+      <p><strong>Nuevo horario</strong> · ${escapeHTML(newSchedule)} · ${escapeHTML(place)}</p>
+      <p>${links?"WhatsApp abre el mensaje listo para que lo revisés y lo enviés.":"Podés copiar el aviso y pegarlo en el chat de tu contacto."}</p>
+      ${links?`<div class="actions">${links}</div>`:""}
+      <div class="actions">
+        <button class="btn btn-outline" type="button" data-action="copy" data-copy="${escapeHTML(message)}">Copiar mensaje</button>
+        <button class="btn btn-lila" type="button" data-action="dialog-close">Listo</button>
+      </div>
+      <p role="status" data-copy-status></p>`);
+    $("#dialogTitle").setAttribute("tabindex","-1");
+    $("#dialogTitle").focus();
+    dialog.addEventListener("close",()=>$("#agenda-heading")?.focus(),{once:true});
+  }
   async function handleAction(e){const el=e.target.closest("[data-action]");if(!el)return;const{action,id}=el.dataset;try{if(action==="retry"){await loadCatalog();return}if(action==="choose-type"||action==="type-filter"){selectedType=el.dataset.type;selectedOccurrence=null;if(action==="type-filter"){render();main.querySelector(`[data-action="type-filter"][data-type="${CSS.escape(selectedType)}"]`)?.focus()}}if(action==="pick-occurrence"){if(!currentUser()){selectedOccurrence=id;authReturn="#reservar";activeTab="login";location.hash="#ingresar"}else selectedOccurrence=id;render()}if(action==="auth-return-booking"){authReturn="#reservar";activeTab="login"}if(action==="confirm-book")await doBooking(el);if(action==="auth-tab"){
       const email=$("#authForm")?.elements.email?.value;
       activeTab=el.dataset.tab;render();
@@ -699,7 +736,13 @@
     if(action==="account-tab"||action==="panel-tab"){activeTab=el.dataset.tab;if(action==="panel-tab"){if(activeTab==="agenda")await loadAdminAgenda();if(activeTab==="alumnos")await loadAdminStudents();if(activeTab==="pagos")await loadAdminPayments();if(activeTab==="productos")await loadAdminProducts()}render();$("#class-tab-"+activeTab)?.focus()}if(action==="forgot-password"){e.preventDefault();const email=$("#email")?.value.trim();if(!email||!$("#email").validity.valid){
       $("#email-error").textContent="Escribí un correo válido para recuperar tu contraseña.";
       $("#email").setAttribute("aria-invalid","true");$("#email").focus();return;
-    }const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;toast("Si el correo está registrado, le llegará un enlace para cambiar la contraseña.")}if(action==="logout"){await API.logout();activeTab="clases";location.hash="#clases";render();toast("Sesión cerrada")}if(action==="cancel-start"){const b=state.bookings.find(x=>x.id===id),o=state.occurrences.find(x=>occurrenceKey(x.type,x.starts_at)===occurrenceKey(b.class_type,b.starts_at))||{type:b.class_type,date:occurrenceDate(b),time:occurrenceTime(b)};confirmInPage("Cancelar clase",`¿Querés cancelar ${CLASES[o.type]?.nombre||o.type} del ${titleDate(o.date)} a las ${o.time}?`,"cancel-confirm",id)}if(action==="cancel-confirm"){await API.cancel(id);closeDialog();render();toast("Clase cancelada")}if(action==="reschedule-start")rescheduleDialog(id);if(action==="reschedule-confirm"){const to=document.querySelector('input[name="move-to"]:checked')?.value;if(!to){toast("Elegí una fecha");return}await API.reschedule(id,to);closeDialog();render();toast("Fecha cambiada")}if(action==="report-payment"){await API.reportPayment(id);render();toast("Pago reportado")}if(action==="copy"){try{await navigator.clipboard.writeText(el.dataset.copy);toast("Copiado")}catch{toast("No se pudo copiar")}}if(action==="remove-student")confirmInPage("Quitar alumno","¿Querés quitar este alumno de tu cuenta?","remove-confirm",id);if(action==="remove-confirm"){await API.removeStudent(id);closeDialog();render();toast("Alumno eliminado")}if(action==="open-schedule"){await scheduleDialog();return}if(action==="agenda-shift")await setAgendaDate(addDays(agendaDate,Number(el.dataset.delta)*(agendaMode==="week"?7:1)),el);
+    }const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;toast("Si el correo está registrado, le llegará un enlace para cambiar la contraseña.")}if(action==="logout"){await API.logout();activeTab="clases";location.hash="#clases";render();toast("Sesión cerrada")}if(action==="cancel-start"){const b=state.bookings.find(x=>x.id===id),o=state.occurrences.find(x=>occurrenceKey(x.type,x.starts_at)===occurrenceKey(b.class_type,b.starts_at))||{type:b.class_type,date:occurrenceDate(b),time:occurrenceTime(b)};confirmInPage("Cancelar clase",`¿Querés cancelar ${CLASES[o.type]?.nombre||o.type} del ${titleDate(o.date)} a las ${o.time}?`,"cancel-confirm",id)}if(action==="cancel-confirm"){await API.cancel(id);closeDialog();render();toast("Clase cancelada")}if(action==="reschedule-start")rescheduleDialog(id);if(action==="reschedule-confirm"){const to=document.querySelector('input[name="move-to"]:checked')?.value;if(!to){toast("Elegí una fecha");return}await API.reschedule(id,to);closeDialog();render();toast("Fecha cambiada")}if(action==="report-payment"){await API.reportPayment(id);render();toast("Pago reportado")}if(action==="copy"){
+      const status=el.closest("dialog")?.querySelector("[data-copy-status]");
+      let message="Copiado";
+      try{await navigator.clipboard.writeText(el.dataset.copy)}catch{message="No se pudo copiar"}
+      if(status)status.textContent=message;
+      else toast(message);
+    }if(action==="remove-student")confirmInPage("Quitar alumno","¿Querés quitar este alumno de tu cuenta?","remove-confirm",id);if(action==="remove-confirm"){await API.removeStudent(id);closeDialog();render();toast("Alumno eliminado")}if(action==="open-schedule"){await scheduleDialog();return}if(action==="agenda-shift")await setAgendaDate(addDays(agendaDate,Number(el.dataset.delta)*(agendaMode==="week"?7:1)),el);
     if(action==="agenda-mode"&&el.dataset.mode!==agendaMode)await setAgendaDate(agendaDate,el,el.dataset.mode);
     if(action==="agenda-open-day")await setAgendaDate(fromKey(el.dataset.day),el,"day");
     if(action==="agenda-today")await setAgendaDate(crNow(),el);
@@ -894,16 +937,26 @@
     if(button.disabled)return;
     if(error)error.textContent="";
     busy(button,true);
+    let movedClass;
     try{
       if(moving||fromRain){
         const params={p_booking:form.dataset.booking,p_starts:localISO(data.get("date"),data.get("time"))};
         button.textContent="Guardando cambio…";
-        if(moving)params.p_original_starts=form.dataset.original;
+        if(moving){
+          params.p_original_starts=form.dataset.original;
+          const original=state.bookings.find(b=>b.id===params.p_booking&&b.status==="reservada"&&b.starts_at===params.p_original_starts);
+          if(!original)throw new Error("Esta clase ya cambió. Actualizá la agenda.");
+          const groupIds=new Set(allBookings({type:original.class_type,starts_at:original.starts_at})
+            .filter(b=>b.status==="reservada").map(b=>b.id));
+          movedClass={original,nextStart:params.p_starts,groupIds};
+        }
         await result(sb.rpc(moving?"admin_move_class":"admin_rain_reschedule",params));
         agendaDate=fromKey(data.get("date"));
         await loadAdminAgenda();
-        closeDialog();
-        toast(moving?"Horario actualizado":"Clase reprogramada");
+        if(fromRain){
+          closeDialog();
+          toast("Clase reprogramada");
+        }
       }else if(scheduling){
         const controls=[...form.elements].filter(control=>!control.disabled);
         controls.forEach(control=>control.disabled=true);
@@ -922,7 +975,8 @@
         toast("Paquete guardado");
       }
       render();
-      if(moving||fromRain)$("#agenda-heading")?.focus();
+      if(movedClass)moveNotice(movedClass.original,movedClass.nextStart,movedClass.groupIds);
+      if(fromRain)$("#agenda-heading")?.focus();
     }catch(err){
       if(error)error.textContent=errorText(err);
       else toast(errorText(err));
