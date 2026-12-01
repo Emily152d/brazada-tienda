@@ -54,6 +54,12 @@ Sin desplegar la función, los formularios muestran un mensaje de error y el res
 - `contacto.html`: formulario público que guarda en `contact_messages`.
 - `solicitudes.html`: página privada de la profe (ingresar con la cuenta de profe en `clases.html`). También hay un botón en su panel.
 
+### Agenda recurrente y pedidos de la tienda
+
+En **Panel → Agenda → Agendar clase**, una serie de hasta 12 semanas conserva la hora y las personas de la primera clase. Usá **Revisar fechas** para ver los cruces y desmarcar las semanas que querés omitir. Al guardar, se vuelven a verificar todos los horarios seleccionados antes de crear la serie.
+
+En **Panel → Productos → Pedidos de la tienda** podés pausar o abrir nuevos pedidos. El catálogo y los pedidos ya recibidos siguen disponibles. Antes de abrir, revisá qué productos están visibles, sus precios y sus variantes.
+
 ### Avisos de contacto y lista de espera
 
 La función privada `avisos-contacto` agrupa las solicitudes nuevas sin leer en un correo con el enlace al panel. El contenido de las consultas queda en Supabase. Para activarla, aplicá la migración `20261201120000_seguimiento.sql` y configurá estos secretos de Edge Functions.

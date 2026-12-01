@@ -363,6 +363,8 @@
     <section class="content-section" id="tienda">
       <div class="wrap">
         <div class="section-head"><div><h2>Tienda</h2><p>Equipo que podés usar en tus clases y entrenamientos.</p></div></div>
+        <p id="shop-orders-status" role="status" class="cart-test-notice" hidden></p>
+        <button id="shop-orders-retry" class="btn btn-outline" type="button" data-action="retry-products" hidden>Volver a consultar pedidos</button>
         <a class="kids-band" href="#tienda" data-audience="Niños"><img src="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/emily-kids.webp" width="369" height="455" alt="Emily Kids" loading="lazy" decoding="async"><span><strong>Emily Kids</strong> Gafas, gorras y trajes de baño para los más pequeños.</span><span class="btn btn-rosa">Ver lo de niños</span></a>
         <div class="filters">
           <div class="filter-row categories" id="category-filters" aria-label="Categorías"></div>
@@ -383,7 +385,7 @@
     <div class="wrap"><div class="rope" aria-hidden="true"></div></div>
     <section class="content-section" id="como-comprar">
       <div class="wrap">
-        <div class="section-head"><div><h2>Cómo comprar</h2><p>Tu pedido se confirma directamente con la profe.</p></div></div>
+        <div class="section-head"><div><h2>Cómo comprar</h2><p>Cuando los pedidos estén abiertos, podés confirmarlos directamente con la profe.</p></div></div>
         <div class="steps">
           <article class="step"><h3>Elegí tus productos</h3><p>Seleccioná talla y color para armar tu carrito.</p></article>
           <article class="step"><h3>Enviá tu pedido por WhatsApp</h3><p>La profe confirma que haya tu talla y color.</p></article>
@@ -442,7 +444,7 @@
   <dialog class="cart-dialog" id="cart-dialog" aria-labelledby="cart-title">
     <div class="cart-shell">
       <div class="cart-head"><h2 id="cart-title" tabindex="-1">Tu carrito</h2><button class="dialog-close" style="position:static" type="button" data-action="close-cart" aria-label="Cerrar carrito">×</button></div>
-      <p class="cart-test-notice">Tienda en prueba. Confirmá con Emily el precio y la disponibilidad antes de pagar.</p>
+      <p id="cart-orders-status" class="cart-test-notice" role="status" hidden></p>
       <div class="cart-content" id="cart-content"></div>
       <div class="cart-foot" id="cart-foot"></div>
     </div>
@@ -469,17 +471,46 @@
     };
     const CAT_NAMES = { gafas:"Gafas",gorras:"Gorras",entrenamiento:"Entrenamiento",trajes:"Trajes de baño",accesorios:"Accesorios" };
     const PRODUCTS = [];
-    let catalogStatus="loading", cartNotice="";
+    let catalogStatus="loading", shopOrdersStatus="loading", cartNotice="";
     const PRODUCTS_URL = "https://zdrtfhnppwvoxnphfnkg.supabase.co/rest/v1/products?select=*&activo=eq.true&order=orden";
     const SUPABASE_KEY = "sb_publishable_EyMnwp0U5d4yaKGndamxXQ_wVxhkC8c";
     function validCartLine(line) {
       const p=findProduct(line.id);
       return p&&!p.agotado&&p.colores.includes(line.color)&&(p.tallas?p.tallas.includes(line.size):!line.size);
     }
+    function shopOrdersMessage(){
+      if(shopOrdersStatus==="paused")return "Los pedidos están pausados por el momento. Podés consultar el catálogo.";
+      if(shopOrdersStatus==="unavailable")return "No pudimos confirmar si la tienda está recibiendo pedidos.";
+      if(shopOrdersStatus==="loading")return "Consultando si la tienda está recibiendo pedidos…";
+      return "";
+    }
+    function renderShopOrdersStatus(){
+      const message=shopOrdersMessage();
+      const catalogNotice=$("#shop-orders-status");
+      catalogNotice.textContent=message;
+      catalogNotice.hidden=!message;
+      $("#shop-orders-retry").hidden=shopOrdersStatus!=="unavailable";
+      const cartStatus=$("#cart-orders-status");
+      cartStatus.textContent=state.view==="listo"?"":message||"Confirmá con Emily el precio y la disponibilidad antes de pagar.";
+      cartStatus.hidden=!cartStatus.textContent;
+    }
+    async function loadShopOrderStatus(){
+      try{
+        const url=new URL("/rest/v1/store_settings?select=orders_open&singleton=eq.true",PRODUCTS_URL);
+        const response=await fetch(url,{headers:{apikey:SUPABASE_KEY},cache:"no-store",signal:AbortSignal.timeout(8000)});
+        if(!response.ok)throw Error();
+        const [settings]=await response.json();
+        if(typeof settings?.orders_open!=="boolean")throw Error();
+        shopOrdersStatus=settings.orders_open?"open":"paused";
+      }catch{
+        shopOrdersStatus="unavailable";
+      }
+    }
     async function loadProducts() {
-      catalogStatus="loading";renderProducts();renderCart();
+      catalogStatus="loading";shopOrdersStatus="loading";renderProducts();renderCart();
+      const settingsRequest=loadShopOrderStatus();
       try {
-        const res=await fetch(PRODUCTS_URL,{headers:{apikey:SUPABASE_KEY}});
+        const res=await fetch(PRODUCTS_URL,{headers:{apikey:SUPABASE_KEY},signal:AbortSignal.timeout(8000)});
         if(!res.ok)throw Error("Catálogo no disponible");
         const rows=await res.json();
         if(!Array.isArray(rows))throw Error("Catálogo no disponible");
@@ -491,6 +522,7 @@
       }catch{
         catalogStatus="error";
       }
+      await settingsRequest;
       setupFilters();renderCount();renderCart();renderFeature();
     }
 
@@ -568,13 +600,16 @@
     function renderProductModal() {
       const p=state.activeProduct;if(!p)return;
       const {main,accent}=splitColor(p.colores[state.selectedColor]);
+      const ordersOpen=shopOrdersStatus==="open";
+      const addDisabled=!ordersOpen||p.agotado||(p.tallas&&!state.selectedSize);
       $("#modal-art").innerHTML=draw(p.dibujo,main,accent,p.nombre);
       const sizeBlock=p.tallas?`<span class="option-label" id="size-label">${escapeHTML(p.tallaNombre)}</span><div class="size-options" role="group" aria-labelledby="size-label">${p.tallas.map(s=>`<button type="button" class="size-option" data-size="${escapeHTML(s)}" aria-pressed="${state.selectedSize===s}">${escapeHTML(s)}</button>`).join("")}</div>${["trajes","entrenamiento"].includes(p.cat)&&["aletas","traje","trajenina","jammer","boxer"].includes(p.dibujo)?`<p class="size-note">Guía de tallas: si tenés dudas, consultale a la profe antes de confirmar.</p>`:""}`:`<span class="option-label">Talla</span><p class="size-note">${p.id==="gafas-junior"?"Talla única, recomendada para niños de 6 a 12 años.":"Talla única."}</p>`;
-      $("#modal-info").innerHTML=`<div class="modal-kicker">${CAT_NAMES[p.cat]} · ${p.para}</div><h2 id="modal-name">${escapeHTML(p.nombre)}</h2><div class="modal-price">${money(p.precio)}</div><p class="modal-desc">${escapeHTML(p.desc)}</p>${p.profe?`<div class="profe-quote"><strong>La profe dice</strong>${escapeHTML(p.profe)}</div>`:""}<span class="option-label" id="color-label">Color: ${escapeHTML(p.colores[state.selectedColor])}</span><div class="color-options" role="radiogroup" aria-labelledby="color-label">${p.colores.map((c,i)=>`<button type="button" class="color-option" role="radio" aria-checked="${i===state.selectedColor}" tabindex="${i===state.selectedColor?0:-1}" data-color="${i}">${colorSwatch(c)}${escapeHTML(c)}</button>`).join("")}</div>${sizeBlock}<div class="qty-row"><strong>Cantidad</strong><div class="stepper"><button type="button" data-action="modal-qty" data-delta="-1" aria-label="Reducir cantidad">−</button><output>${state.quantity}</output><button type="button" data-action="modal-qty" data-delta="1" aria-label="Aumentar cantidad">+</button></div></div><button class="btn btn-lila modal-add" type="button" data-action="add-cart" ${p.agotado||(p.tallas&&!state.selectedSize)?"disabled":""}>${p.agotado?"Agotado por ahora":p.tallas&&!state.selectedSize?"Elegí una talla":`Agregar al carrito · ${money(p.precio*state.quantity)}`}</button><ul class="detail-list">${p.detalles.map(x=>`<li>${escapeHTML(x)}</li>`).join("")}</ul>`;
+      $("#modal-info").innerHTML=`<div class="modal-kicker">${CAT_NAMES[p.cat]} · ${p.para}</div><h2 id="modal-name">${escapeHTML(p.nombre)}</h2><div class="modal-price">${money(p.precio)}</div><p class="modal-desc">${escapeHTML(p.desc)}</p>${p.profe?`<div class="profe-quote"><strong>La profe dice</strong>${escapeHTML(p.profe)}</div>`:""}<span class="option-label" id="color-label">Color: ${escapeHTML(p.colores[state.selectedColor])}</span><div class="color-options" role="radiogroup" aria-labelledby="color-label">${p.colores.map((c,i)=>`<button type="button" class="color-option" role="radio" aria-checked="${i===state.selectedColor}" tabindex="${i===state.selectedColor?0:-1}" data-color="${i}">${colorSwatch(c)}${escapeHTML(c)}</button>`).join("")}</div>${sizeBlock}<div class="qty-row"><strong>Cantidad</strong><div class="stepper"><button type="button" data-action="modal-qty" data-delta="-1" aria-label="Reducir cantidad">−</button><output>${state.quantity}</output><button type="button" data-action="modal-qty" data-delta="1" aria-label="Aumentar cantidad">+</button></div></div><button class="btn btn-lila modal-add" type="button" data-action="add-cart" ${addDisabled?"disabled":""}>${!ordersOpen?"Pedidos no disponibles":p.agotado?"Agotado por ahora":p.tallas&&!state.selectedSize?"Elegí una talla":`Agregar al carrito · ${money(p.precio*state.quantity)}`}</button>${!ordersOpen?`<p class="size-note">${shopOrdersMessage()}</p>`:""}<ul class="detail-list">${p.detalles.map(x=>`<li>${escapeHTML(x)}</li>`).join("")}</ul>`;
     }
     function renderCount() { $("#cart-count").textContent=String(totalItems()); }
     function renderCart() {
       const content=$("#cart-content"),foot=$("#cart-foot");
+      renderShopOrdersStatus();
       $("#cart-title").textContent={carrito:"Tu carrito",datos:"Datos del pedido",listo:"Pedido recibido"}[state.view];
       if(state.view==="datos") { renderForm(); return; }
       if(state.view==="listo") { renderSuccess(); return; }
@@ -589,7 +624,8 @@
         foot.innerHTML="";return;
       }
       content.innerHTML=notice+undo+cart.map((line,i)=>{const p=findProduct(line.id);if(!p)return "";const c=splitColor(line.color||p.colores[0]);return `<div class="cart-line"><div class="mini-art">${draw(p.dibujo,c.main,c.accent,p.nombre)}</div><div><p class="line-name">${escapeHTML(p.nombre)}</p><p class="line-sub">${escapeHTML(line.color||p.colores[0])}${line.size?` · ${escapeHTML(line.size)}`:""}</p><span class="line-price">${money(p.precio)} c/u</span><div class="line-actions"><div class="stepper"><button type="button" data-action="line-qty" data-index="${i}" data-delta="-1" aria-label="Reducir cantidad de ${escapeHTML(p.nombre)}">−</button><output>${line.qty}</output><button type="button" data-action="line-qty" data-index="${i}" data-delta="1" aria-label="Aumentar cantidad de ${escapeHTML(p.nombre)}">+</button></div><button type="button" class="remove" data-action="remove-line" data-index="${i}" aria-label="Quitar ${escapeHTML(p.nombre)}">Quitar</button></div></div><strong>${money(p.precio*line.qty)}</strong></div>`;}).join("");
-      foot.innerHTML=`<div class="subtotal-row"><span>Subtotal</span><strong>${money(subtotal())}</strong></div><button class="btn btn-lila" type="button" data-action="checkout">Continuar con el pedido</button>`;
+      foot.innerHTML=`<div class="subtotal-row"><span>Subtotal</span><strong>${money(subtotal())}</strong></div>${shopOrdersStatus==="open"?'<button class="btn btn-lila" type="button" data-action="checkout">Continuar con el pedido</button>':
+        shopOrdersStatus==="unavailable"?'<button class="btn btn-outline" type="button" data-action="retry-products">Reintentar</button>':""}`;
     }
     function renderForm() {
       const selected=CONFIG.entregas.find(d=>d.id===state.delivery)||CONFIG.entregas[0];
@@ -606,7 +642,7 @@
     function selectedDelivery() { return CONFIG.entregas.find(d=>d.id===state.delivery)||CONFIG.entregas[0]; }
     function phoneValid(phone) { return /^\d{8}$/.test(String(phone).replace(/[\s-]/g,"")); }
     async function submitOrder(form) {
-      if(state.sendingOrder||catalogStatus!=="ready"||!cart.length)return;
+      if(state.sendingOrder||catalogStatus!=="ready"||shopOrdersStatus!=="open"||!cart.length)return;
       const data=new FormData(form),name=String(data.get("name")||"").trim(),phone=String(data.get("phone")||"").trim(),address=String(data.get("address")||"").trim(),notes=String(data.get("notes")||"").trim(),d=selectedDelivery();
       let valid=true;
       $("#name-error").textContent=name?"":"Escribí tu nombre completo."; if(!name)valid=false;
@@ -644,6 +680,10 @@
       }catch(error){
         const output=$("#order-error");
         if(output)output.textContent=error.message.startsWith("Cambió")?error.message:"No pudimos registrar el pedido. Revisá los datos e intentá de nuevo.";
+        if(error.message.startsWith("Los pedidos están pausados")){
+          shopOrdersStatus="paused";state.formData=Object.fromEntries(data);state.view="carrito";
+          renderCart();$("#cart-title").focus();
+        }
         if(error.message.startsWith("Cambió")){
           state.view="carrito";
           await loadProducts();
@@ -700,7 +740,7 @@
       if(action==="browse-products"){$("#cart-dialog").close();location.hash="#tienda";$("#search").focus();}
       if(action==="modal-qty"){state.quantity=Math.max(1,Math.min(10,state.quantity+Number(el.dataset.delta)));keepControlFocus(el,renderProductModal);}
       if(action==="add-cart"){
-        const p=state.activeProduct;if(!p||p.agotado||p.tallas&&!state.selectedSize)return;
+        const p=state.activeProduct;if(!p||shopOrdersStatus!=="open"||p.agotado||p.tallas&&!state.selectedSize)return;
         const color=p.colores[state.selectedColor],found=cart.find(x=>x.id===p.id&&x.color===color&&x.size===state.selectedSize);
         if(found)found.qty=Math.min(10,found.qty+state.quantity);else cart.push({id:p.id,color,size:state.selectedSize,qty:state.quantity});
         saveCart();renderCount();$("#product-dialog").close();showToast();
@@ -712,7 +752,7 @@
           else $("#search").focus();
         });
       }
-      if(action==="checkout"&&catalogStatus==="ready"){state.view="datos";renderCart();$("#cart-title").focus();}
+      if(action==="checkout"&&catalogStatus==="ready"&&shopOrdersStatus==="open"){state.view="datos";renderCart();$("#cart-title").focus();}
       if(action==="back-cart"&&!state.sendingOrder){const f=$("#order-form");if(f)state.formData=Object.fromEntries(new FormData(f));state.view="carrito";renderCart();$("#cart-title").focus();}
       if(action==="line-qty"){const line=cart[Number(el.dataset.index)];if(line){line.qty=Math.max(1,Math.min(10,line.qty+Number(el.dataset.delta)));saveCart();renderCount();keepControlFocus(el,renderCart);}}
       if(action==="remove-line"){

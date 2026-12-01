@@ -198,11 +198,28 @@
     const rain=b.status==="por reprogramar";const o=state.occurrences.find(x=>occurrenceKey(x.type,x.starts_at)===occurrenceKey(b.class_type,b.starts_at))||{type:b.class_type,starts_at:b.starts_at,date:occurrenceDate(b),time:occurrenceTime(b),location:classLocation(b.class_type),id:occurrenceKey(b.class_type,b.starts_at)},student=state.students.find(s=>s.id===b.student_id);if(!student)return"";return`<article class="booking-card"><div><h3>${escapeHTML(CLASES[o.type]?.nombre||o.type)} · ${escapeHTML(student.name)}</h3><p>${titleDate(o.date,true)} · ${escapeHTML(o.time)}</p><p>${o.location}${past?(b.status==="asistió"?" · Asistió":b.status==="ausente"?" · No asistió":""):""}</p>${rain?'<p><strong>Por reprogramar por lluvia</strong></p><p>Emily coordinará una nueva fecha.</p>':past?"":poolReminder(o.type)+classForecast(o)}</div>${rain?`<button class="btn btn-outline" data-action="cancel-start" data-id="${b.id}">Cancelar clase</button>`:!past?isLate(o)?`<p>Faltan menos de 12 horas. <a href="${waLink(`Hola Emily, necesito conversar sobre la clase de ${student.name} del ${titleDate(o.date)}.`)}" target="_blank" rel="noopener">Escribile a la profe por WhatsApp.</a></p>`:`<div class="actions">${selfServiceOpen?`<button class="btn btn-outline" data-action="reschedule-start" data-id="${b.id}">Cambiar fecha</button>`:""}<button class="btn btn-outline" data-action="cancel-start" data-id="${b.id}">Cancelar</button></div>`:""}</article>`}
   function accountView(tab="clases"){const u=currentUser(),upcoming=state.bookings.filter(b=>b.status==="reservada"&&dateFromISO(b.starts_at)>new Date()).sort((a,b)=>dateFromISO(a.starts_at)-dateFromISO(b.starts_at)),past=state.bookings.filter(b=>b.status==="asistió"||b.status==="ausente"||(b.status==="reservada"&&dateFromISO(b.starts_at)<=new Date())),rain=state.bookings.filter(b=>b.status==="por reprogramar"),payments=state.payments;return`<section class="hero"><div><h1>Hola, ${escapeHTML(u.name.split(" ")[0])}</h1><p class="hero-copy">Tus clases, pagos y datos de cuenta.</p></div></section><section class="content-section"><div class="panel"><div class="tabs" role="tablist" aria-label="Secciones"><button role="tab" data-action="account-tab" data-tab="clases" aria-selected="${tab==="clases"}">Mis clases</button><button role="tab" data-action="account-tab" data-tab="pagos" aria-selected="${tab==="pagos"}">Pagos</button><button role="tab" data-action="account-tab" data-tab="perfil" aria-selected="${tab==="perfil"}">Mi perfil</button></div>${tab==="clases"?`<h2>Próximas</h2><div class="list">${upcoming.map(b=>bookingCard(b)).join("")||`<div class="empty">Todavía no tenés clases próximas.${selfServiceOpen?' <a href="#reservar">Reservá una clase</a>.':""}</div>`}</div>${rain.length?`<h2 style="margin-top:28px">Por reprogramar</h2><div class="list">${rain.map(b=>bookingCard(b)).join("")}</div>`:""}<h2 style="margin-top:28px">Anteriores</h2><div class="list">${past.map(b=>bookingCard(b,true)).join("")||'<p class="muted">Tus clases anteriores aparecerán aquí.</p>'}</div>`:tab==="pagos"?paymentView(payments):profileView(u,state.students)}</div></section>`}
   function profileView(u,students){return`<h2>Mi perfil</h2><div class="summary"><p><strong>${escapeHTML(u.name)}</strong><br>${escapeHTML(u.email)}<br>${escapeHTML(u.phone)}<br>Paquete: ${escapeHTML(packageLabel(PAQUETES.find(p=>p.id===u.package_id)))}</p></div><h3>Alumnos de la cuenta</h3>${students.map(s=>`<div class="student-line"><span><strong>${escapeHTML(s.name)}</strong> · ${escapeHTML(s.age)}${s.is_self?" · Soy yo":""}</span>${!s.is_self?`<button class="copy-btn" data-action="remove-student" data-id="${s.id}">Quitar</button>`:""}</div>`).join("")}<form id="addStudentForm" class="form-grid" style="margin-top:18px"><div class="field"><label for="new-student-name">Nombre</label><input id="new-student-name" name="name" required></div><div class="field"><label for="new-student-age">Edad</label><input id="new-student-age" name="age" required placeholder="Ej. 8 años"></div><button class="btn btn-agua">Agregar alumno</button></form><button class="btn btn-outline" style="margin-top:22px" data-action="logout">Cerrar sesión</button>`}
-  async function loadAdminProducts(){state.adminProducts=await result(sb.from("products").select("*").order("orden"))}
+  async function loadAdminProducts(){
+    const [products,settings]=await Promise.all([
+      result(sb.from("products").select("*").order("orden")),
+      sb.from("store_settings").select("orders_open").maybeSingle()
+    ]);
+    state.adminProducts=products;
+    state.storeOrdersOpen=settings.error?null:settings.data?.orders_open??null;
+  }
+  function storeOrdersControl(){
+    const open=state.storeOrdersOpen;
+    const label=open===null?"No pudimos consultar el estado de los pedidos.":open?"Pedidos abiertos":"Pedidos pausados";
+    return `<section class="card">
+      <h2>Pedidos de la tienda</h2>
+      <p role="status"><strong>${label}</strong></p>
+      <p>${open===true?"Los clientes pueden registrar pedidos de productos visibles.":"El catálogo se puede consultar mientras preparás los productos."}</p>
+      <button id="store-orders-control" class="btn btn-outline" data-action="${open===null?"store-refresh":"store-change"}">${open===null?"Volver a consultar":open?"Pausar pedidos":"Abrir pedidos"}</button>
+    </section>`;
+  }
   function productsAdminView(){const ps=state.adminProducts||[],cats=[["gafas","Gafas"],["gorras","Gorras"],["entrenamiento","Entrenamiento"],["trajes","Trajes de baño"],["accesorios","Accesorios"]],paras=["Niños","Adultos","Todos"],tags=[["","Sin etiqueta"],["recomendado","Recomendado por la profe"],["nuevo","Nuevo"],["ultimas","Últimas unidades"]],dib=[["gafas","Gafas"],["gorra","Gorra"],["tabla","Tabla"],["pullbuoy","Pull buoy"],["manoplas","Manoplas"],["aletas","Aletas"],["traje","Traje enterizo"],["jammer","Jammer"],["boxer","Bóxer"],["trajenina","Traje de niña"],["tapones","Tapones"],["toalla","Toalla"],["bolso","Bolso"],["kit","Kit"]];
     const sel=(name,opts,val)=>`<select name="${name}">${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return`<option value="${escapeHTML(v)}"${v===(val??"")?" selected":""}>${escapeHTML(l)}</option>`}).join("")}</select>`;
     const form=(p,isNew)=>`<form class="product-form" data-id="${isNew?"":escapeHTML(p.id)}"><div class="pf-grid"><label>Nombre<input name="nombre" required value="${escapeHTML(p.nombre||"")}"></label><label>Precio (₡)<input name="precio" type="number" min="0" step="100" required value="${p.precio??""}"></label><label>Categoría${sel("cat",cats,p.cat)}</label><label>Para${sel("para",paras,p.para||"Todos")}</label><label>Etiqueta${sel("tag",tags,p.tag||"")}</label><label>Dibujo${sel("dibujo",dib,p.dibujo||"kit")}</label><label class="pf-wide">Frase corta<input name="corto" value="${escapeHTML(p.corto||"")}"></label><label class="pf-wide">Descripción<textarea name="descripcion" rows="3">${escapeHTML(p.descripcion||"")}</textarea></label><label class="pf-wide">La profe dice (opcional)<input name="profe" value="${escapeHTML(p.profe||"")}"></label><label>Colores (separados por coma)<input name="colores" required value="${escapeHTML((p.colores||[]).join(", "))}"></label><label>Tallas (separadas por coma; vacío si no aplica)<input name="tallas" value="${escapeHTML((p.tallas||[]).join(", "))}"></label><label>Nombre de la talla<input name="talla_nombre" value="${escapeHTML(p.talla_nombre||"Talla")}"></label><label class="pf-wide">Detalles (uno por línea)<textarea name="detalles" rows="3">${escapeHTML((p.detalles||[]).join("\n"))}</textarea></label></div><div class="pf-checks"><label class="radio-row"><input type="checkbox" name="agotado"${p.agotado?" checked":""}><span>Agotado</span></label><label class="radio-row"><input type="checkbox" name="activo"${p.activo===true?" checked":""}><span>Visible en la tienda</span></label></div><button class="btn btn-lila">${isNew?"Guardar producto":"Guardar cambios"}</button></form>`;
-    return`<p class="home-note">Los productos nuevos se guardan como borrador. Marcá «Visible en la tienda» cuando estén listos. Colores disponibles: Lila, Celeste, Rosa, Negro, Blanco, Amarillo, Plateado, Azul, Transparente, Coral y Turquesa; para dos colores escribí por ejemplo "Negro/Lila".</p><details class="pf-item"><summary><strong>Agregar un producto nuevo</strong></summary>${form({},true)}</details>${ps.map(p=>`<details class="pf-item"><summary><strong>${escapeHTML(p.nombre)}</strong> · ${money(p.precio)}${p.agotado?' · <span class="status status-vencido">Agotado</span>':""}${p.activo?"":' · <span class="status status-pendiente">Borrador</span>'}</summary>${form(p,false)}</details>`).join("")||'<p class="empty">Todavía no hay productos.</p>'}`}
+    return`${storeOrdersControl()}<p class="home-note">Los productos nuevos se guardan como borrador. Marcá «Visible en la tienda» cuando estén listos. Colores disponibles: Lila, Celeste, Rosa, Negro, Blanco, Amarillo, Plateado, Azul, Transparente, Coral y Turquesa; para dos colores escribí por ejemplo "Negro/Lila".</p><details class="pf-item"><summary><strong>Agregar un producto nuevo</strong></summary>${form({},true)}</details>${ps.map(p=>`<details class="pf-item"><summary><strong>${escapeHTML(p.nombre)}</strong> · ${money(p.precio)}${p.agotado?' · <span class="status status-vencido">Agotado</span>':""}${p.activo?"":' · <span class="status status-pendiente">Borrador</span>'}</summary>${form(p,false)}</details>`).join("")||'<p class="empty">Todavía no hay productos.</p>'}`}
   async function loadAdminAgenda(){
     const day=dateKey(agendaDate),start=localISO(day,"00:00"),end=localISO(dateKey(addDays(fromKey(day),1)),"00:00");
     const [bookings,rain]=await Promise.all([
@@ -333,12 +350,20 @@
         <div class="field"><label for="schedule-time">Hora</label><input id="schedule-time" name="time" type="time" required></div>
         <div class="field"><label for="schedule-class">Tipo de clase</label><select id="schedule-class" name="type" required>${Object.entries(CLASES).map(([id,c])=>`<option value="${escapeHTML(id)}">${escapeHTML(c.nombre)} · ${c.minutos} min</option>`).join("")}</select></div>
       </div>
+      <div class="field"><label for="schedule-weeks">¿Cuántas semanas?</label>
+        <select id="schedule-weeks" name="weeks">
+          <option value="1">Una sola clase</option>
+          ${Array.from({length:11},(_,i)=>`<option value="${i+2}">${i+2} semanas</option>`).join("")}
+        </select>
+        <p class="muted">Para una serie, podés elegir qué fechas guardar antes de confirmar.</p>
+      </div>
       <div class="field"><label for="schedule-search">Buscar alumno o titular</label><input type="search" id="schedule-search"></div>
       <fieldset class="field"><legend>Personas de la clase (1 a 3)</legend>
         <p id="schedule-selection" role="status"></p>
         ${available.map(s=>`<label class="radio-row" data-roster-choice><input type="checkbox" name="student" value="${escapeHTML(s.id)}" ${s.id===preselected?"checked":""}><span>${escapeHTML(s.name)} · ${escapeHTML(s.profiles?.name||"Sin cuenta vinculada")}</span></label>`).join("")}
         <p id="schedule-no-results" hidden>No encontramos a esa persona.</p>
       </fieldset>
+      <div id="schedule-preview"></div>
       <p class="error" role="alert"></p><button class="btn btn-lila" type="submit">Guardar clase</button>
     </form>`);
     updateScheduleChoices($("#staff-schedule-form"));
@@ -354,6 +379,52 @@
     }
     form.querySelector("#schedule-selection").textContent=`${selected.length} de 3 personas seleccionadas`;
     form.querySelector("#schedule-no-results").hidden=choices.some(label=>!label.hidden);
+  }
+  function resetSeriesPreview(form){
+    if(!form)return;
+    form.querySelector("#schedule-preview").replaceChildren();
+    form.querySelector('button[type="submit"]').textContent=Number(form.elements.weeks.value)>1?"Revisar fechas":"Guardar clase";
+  }
+  function showSeriesPreview(form,dates,button){
+    const preview=form.querySelector("#schedule-preview");
+    preview.innerHTML=`<fieldset class="field"><legend>Fechas para guardar</legend>
+      <p id="series-heading" tabindex="-1">Revisá las fechas y desmarcá las que querés omitir.</p>
+      ${dates.map(date=>`<label class="radio-row">
+        <input name="weekOffset" type="checkbox" value="${Number(date.week_offset)}" ${date.available?"checked":"disabled"}>
+        <span>${titleDate(occurrenceDate(date),true)} · ${escapeHTML(occurrenceTime(date))} · ${date.available?"Disponible":"Se cruza con otra clase"}</span>
+      </label>`).join("")}</fieldset>`;
+    button.dataset.label="Guardar fechas elegidas";
+    preview.querySelector("#series-heading").focus();
+  }
+  async function saveStaffSchedule(form, data, button){
+    const students=data.getAll("student");
+    if(students.length<1||students.length>3)throw Error("Elegí de 1 a 3 personas.");
+    const base={p_class:data.get("type"),p_starts:localISO(data.get("date"),data.get("time")),p_students:students};
+    const weeks=Number(data.get("weeks"));
+    if(weeks===1){
+      await result(sb.rpc("admin_schedule_class",base));
+      return {day:data.get("date"),count:1};
+    }
+    const reviewed=Boolean(form.querySelector('input[name="weekOffset"]'));
+    if(!reviewed){
+      const offsets=Array.from({length:weeks},(_,i)=>i);
+      const dates=await result(sb.rpc("admin_plan_class_series",{...base,p_offsets:offsets,p_save:false}));
+      showSeriesPreview(form,dates,button);
+      return null;
+    }
+    const offsets=data.getAll("weekOffset").map(Number);
+    if(!offsets.length)throw Error("Elegí al menos una fecha disponible.");
+    let dates;
+    try{
+      dates=await result(sb.rpc("admin_plan_class_series",{...base,p_offsets:offsets,p_save:true}));
+    }catch(error){
+      if(error.message.includes("se cruza")){
+        resetSeriesPreview(form);
+        button.dataset.label=button.textContent;
+      }
+      throw error;
+    }
+    return {day:occurrenceDate(dates[0]),count:dates.length};
   }
   async function openRosterLink(student){
     const targets=await result(sb.rpc("admin_roster_link_targets"));
@@ -417,6 +488,25 @@
       $("#email").setAttribute("aria-invalid","true");$("#email").focus();return;
     }const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;toast("Si el correo está registrado, le llegará un enlace para cambiar la contraseña.")}if(action==="logout"){await API.logout();activeTab="clases";location.hash="#clases";render();toast("Sesión cerrada")}if(action==="cancel-start"){const b=state.bookings.find(x=>x.id===id),o=state.occurrences.find(x=>occurrenceKey(x.type,x.starts_at)===occurrenceKey(b.class_type,b.starts_at))||{type:b.class_type,date:occurrenceDate(b),time:occurrenceTime(b)};confirmInPage("Cancelar clase",`¿Querés cancelar ${CLASES[o.type]?.nombre||o.type} del ${titleDate(o.date)} a las ${o.time}?`,"cancel-confirm",id)}if(action==="cancel-confirm"){await API.cancel(id);closeDialog();render();toast("Clase cancelada")}if(action==="reschedule-start")rescheduleDialog(id);if(action==="reschedule-confirm"){const to=document.querySelector('input[name="move-to"]:checked')?.value;if(!to){toast("Elegí una fecha");return}await API.reschedule(id,to);closeDialog();render();toast("Fecha cambiada")}if(action==="report-payment"){await API.reportPayment(id);render();toast("Pago reportado")}if(action==="copy"){try{await navigator.clipboard.writeText(el.dataset.copy);toast("Copiado")}catch{toast("No se pudo copiar")}}if(action==="remove-student")confirmInPage("Quitar alumno","¿Querés quitar este alumno de tu cuenta?","remove-confirm",id);if(action==="remove-confirm"){await API.removeStudent(id);closeDialog();render();toast("Alumno eliminado")}if(action==="open-schedule"){await scheduleDialog();return}if(action==="agenda-shift")await setAgendaDate(addDays(agendaDate,Number(el.dataset.delta)),el);
     if(action==="agenda-today")await setAgendaDate(crNow(),el);
+    if(action==="store-refresh"){
+      busy(el,true);
+      try{await loadAdminProducts();render();$("#store-orders-control")?.focus();}finally{busy(el,false)}
+    }
+    if(action==="store-change"){
+      const open=state.storeOrdersOpen;
+      confirmInPage(open?"Pausar pedidos":"Abrir pedidos",open
+        ?"Mientras estén pausados, los clientes solo podrán consultar el catálogo. Los pedidos anteriores seguirán en el panel."
+        :"Al abrir, los clientes podrán registrar pedidos de los productos visibles. Confirmá que sus precios y variantes estén listos.",
+        "store-confirm",open?"pause":"open");
+    }
+    if(action==="store-confirm"){
+      busy(el,true);
+      try{
+        state.storeOrdersOpen=await result(sb.rpc("admin_set_store_orders_open",{p_open:id==="open"}));
+        closeDialog();render();$("#store-orders-control")?.focus();
+        toast(state.storeOrdersOpen?"Pedidos abiertos":"Pedidos pausados");
+      }finally{busy(el,false)}
+    }
     if(action==="open-roster")showDialog("Agregar alumno",rosterForm());
     if(action==="link-roster"){
       const student=state.students.find(s=>s.id===id&&!s.account_id);
@@ -542,7 +632,10 @@
     catch(err){input.value=dateKey(agendaDate);toast(errorText(err));}
   });
   dialog.addEventListener("input",event=>{
-    if(event.target.id==="schedule-search"||event.target.name==="student")updateScheduleChoices(event.target.form);
+    const form=event.target.form;
+    if(form?.id!=="staff-schedule-form")return;
+    if(event.target.id==="schedule-search"||event.target.name==="student")updateScheduleChoices(form);
+    if(["date","time","type","student","weeks"].includes(event.target.name))resetSeriesPreview(form);
   });
   dialog.addEventListener("submit",async event=>{
     const form=event.target;
@@ -588,13 +681,17 @@
         closeDialog();
         toast("Clase reprogramada");
       }else if(scheduling){
-        const students=data.getAll("student");
-        if(students.length<1||students.length>3)throw Error("Elegí de 1 a 3 personas.");
-        await result(sb.rpc("admin_schedule_class",{p_class:data.get("type"),p_starts:localISO(data.get("date"),data.get("time")),p_students:students}));
-        agendaDate=fromKey(data.get("date"));
+        const controls=[...form.elements].filter(control=>!control.disabled);
+        controls.forEach(control=>control.disabled=true);
+        button.textContent=Number(data.get("weeks"))>1?"Procesando fechas…":"Guardando clase…";
+        let saved;
+        try{saved=await saveStaffSchedule(form,data,button);}
+        finally{controls.forEach(control=>control.disabled=false);}
+        if(!saved)return;
+        agendaDate=fromKey(saved.day);
         await loadAdminAgenda();
         closeDialog();
-        toast("Clase guardada");
+        toast(saved.count===1?"Clase guardada":`${saved.count} clases guardadas`);
       }else{
         await result(sb.rpc("admin_confirm_enrollment",{p_account:form.dataset.account,p_package:Number(data.get("package"))}));
         await loadAdminStudents();
