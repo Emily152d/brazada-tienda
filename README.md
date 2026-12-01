@@ -60,6 +60,14 @@ En **Panel → Agenda → Agendar clase**, una serie de hasta 12 semanas conserv
 
 En **Panel → Productos → Pedidos de la tienda** podés pausar o abrir nuevos pedidos. El catálogo y los pedidos ya recibidos siguen disponibles. Antes de abrir, revisá qué productos están visibles, sus precios y sus variantes.
 
+### Vista semanal y comprobantes de pedidos
+
+En **Panel → Agenda → Semana** se pueden revisar los siete días y abrir el detalle de un día para gestionar las reservas.
+
+En **Solicitudes → Pedidos**, marcá un pedido como **Confirmado** y generá el enlace para su comprobante. El enlace es válido por 72 horas y se puede compartir por WhatsApp. Generar un nuevo enlace revoca el anterior. El cliente puede adjuntar JPG, PNG o PDF de hasta 2 MB. Revisá el archivo desde el mismo pedido y verificá el depósito antes de marcarlo como **Pagado**.
+
+El comprobante se guarda en el bucket privado `comprobantes-pago`. La función `comprobante-pedido` se despliega con `--no-verify-jwt` y verifica el enlace temporal. El código en la URL es un secreto que solo se comparte con el cliente.
+
 ### Fotos del catálogo
 
 En **Panel → Productos**, guardá el producto y elegí **Agregar foto principal**. El panel muestra una vista previa y reduce el tamaño antes de guardar. Acepta JPG, PNG y WebP. Cuando el producto está visible, la tienda muestra su foto en el catálogo y en el detalle.

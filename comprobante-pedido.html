@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es-CR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="assets/icono-192.png">
+  <title>Comprobante de pedido · Emily Natación</title>
+  <style>
+    :root { color-scheme:light dark; --bg:#fffaff; --card:#f5eafa; --ink:#261833; --accent:#712795; --line:#d5b9e1; }
+    @media(prefers-color-scheme:dark){ :root { --bg:#160f23; --card:#211632; --ink:#f7edff; --accent:#edb9ff; --line:#725681; } }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--bg); font:1rem/1.55 system-ui,sans-serif; }
+    header,main { width:min(100% - 2rem,37rem); margin-inline:auto; }
+    header { padding-block:1rem; }
+    main { padding:clamp(1rem,4vw,2rem); border:1px solid var(--line); background:var(--card); border-radius:18px; }
+    h1 { margin:0; font-size:clamp(1.6rem,5.5vw,2.45rem); line-height:1.15; }
+    a { color:var(--accent); }
+    label { display:block; font-weight:700; }
+    input { max-width:100%; min-height:44px; padding:.45rem .2rem; }
+    button { min-height:44px; padding:.5rem .9rem; border:1px solid var(--accent); border-radius:99px; font:inherit; font-weight:700; background:var(--accent); color:var(--bg); cursor:pointer; }
+    button:disabled { opacity:.65; }
+    :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+    #error:empty, #status:empty { display:none; }
+  </style>
+</head>
+<body>
+  <header><a href="index.html">Emily Natación</a></header>
+  <main>
+    <h1>Comprobante de pedido</h1>
+    <p id="status" role="status">Consultando el enlace…</p>
+    <p id="error" role="alert"></p>
+    <button id="retry" type="button" hidden>Reintentar</button>
+    <p id="order-details" hidden></p>
+    <form id="receipt-form" hidden novalidate>
+      <label for="receipt">Elegí tu comprobante de SINPE Móvil</label>
+      <input id="receipt" name="receipt" type="file" accept="image/jpeg,image/png,application/pdf" aria-describedby="help error">
+      <p id="help">Adjuntá un JPG, PNG o PDF de hasta 2 MB. Emily lo revisará desde su panel.</p>
+      <button type="submit">Enviar comprobante</button>
+    </form>
+  </main>
+  <script>
+    const token=location.hash.slice(1);
+    const endpoint="https://zdrtfhnppwvoxnphfnkg.supabase.co/functions/v1/comprobante-pedido";
+    const form=document.getElementById("receipt-form");
+    const fileInput=form.elements.receipt;
+    const button=form.querySelector("button");
+    const status=document.getElementById("status"),error=document.getElementById("error");
+    const details=document.getElementById("order-details"),retry=document.getElementById("retry");
+    const colones=new Intl.NumberFormat("es-CR",{style:"currency",currency:"CRC",maximumFractionDigits:0});
+
+    async function request(body,multipart){
+      const response=await fetch(endpoint,{
+        method:"POST",body,headers:multipart?undefined:{"Content-Type":"application/json"},
+        referrerPolicy:"no-referrer",signal:AbortSignal.timeout(24000)
+      });
+      const result=await response.json();
+      if(!response.ok)throw Object.assign(new Error(result.error||"No pudimos completar la solicitud."),{status:response.status});
+      return result;
+    }
+    function show(result,focus=false){
+      details.textContent=`Pedido ${result.number} · Total ${colones.format(result.total)}`;
+      details.hidden=false;
+      form.hidden=result.received;
+      status.textContent=result.received?"Comprobante recibido. Emily revisará el pago.":"";
+      if(focus){status.tabIndex=-1;status.focus();}
+    }
+    async function load(){
+      error.textContent="";retry.hidden=true;
+      if(!/^[0-9a-f]{64}$/.test(token)){
+        status.textContent="";
+        error.textContent="Abrí el enlace que te compartió Emily para adjuntar tu comprobante.";
+        return;
+      }
+      status.textContent="Consultando el enlace…";
+      try{show(await request(JSON.stringify({token}),false));}
+      catch(err){
+        status.textContent="";
+        error.textContent=err.status===404?err.message:"No pudimos consultar el enlace. Intentá de nuevo.";
+        retry.hidden=err.status===404;
+      }
+    }
+    retry.addEventListener("click",load);
+    form.addEventListener("submit",async event=>{
+      event.preventDefault();
+      if(button.disabled)return;
+      error.textContent="";fileInput.removeAttribute("aria-invalid");
+      const file=fileInput.files[0];
+      if(!file||!file.size||file.size>2*1024*1024||!["image/jpeg","image/png","application/pdf"].includes(file.type)){
+        error.textContent="Elegí un JPG, PNG o PDF de hasta 2 MB.";
+        fileInput.setAttribute("aria-invalid","true");fileInput.focus();
+        return;
+      }
+      const payload=new FormData();
+      payload.append("token",token);payload.append("file",file,"comprobante");
+      fileInput.disabled=true;button.disabled=true;status.textContent="Enviando comprobante…";
+      try{show(await request(payload,true),true);}
+      catch(err){
+        status.textContent="";
+        error.textContent=err.status?err.message:"No pudimos enviar el comprobante. Intentá de nuevo.";
+        if(err.status===404)form.hidden=true;
+      }finally{
+        fileInput.disabled=false;button.disabled=false;
+      }
+    });
+    load();
+  </script>
+</body>
+</html>

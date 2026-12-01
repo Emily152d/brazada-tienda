@@ -55,18 +55,82 @@
   <script>
   (()=>{const sb=supabase.createClient("https://zdrtfhnppwvoxnphfnkg.supabase.co","sb_publishable_EyMnwp0U5d4yaKGndamxXQ_wVxhkC8c",{auth:{persistSession:true,autoRefreshToken:true}});
   const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const app=document.getElementById("app");let tab=location.hash==="#mensajes"?"mensajes":"solicitudes",reqs=[],msgs=[],orders=[],q="";
+  const app=document.getElementById("app");let tab=location.hash==="#mensajes"?"mensajes":location.hash==="#pedidos"?"pedidos":"solicitudes",reqs=[],msgs=[],orders=[],q="";
+  const receiptLinks=new Map();
   const orderStatuses=["recibido","confirmado","pagado","entregado","cancelado"];
   const deliveries={clase:"Entrega en clase",gam:"Mensajería GAM",correos:"Correos de Costa Rica"};
   const fmtDate=s=>new Date(s).toLocaleString("es-CR",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Costa_Rica"});
   const money=n=>"₡"+Math.round(Number(n)||0).toLocaleString("en-US").replace(/,/g,".");
   const wa=t=>{const d=String(t||"").replace(/\D/g,"");return d.length>=8?`https://wa.me/${d.length===8?"506"+d:d}`:""};
+  function ordersTabLabel(){
+    const newCount=orders.filter(order=>order.status==="recibido").length;
+    const proofCount=orders.filter(order=>order.status==="confirmado"&&order.receipt_path).length;
+    return `Pedidos (${newCount} nuevos${proofCount?` · ${proofCount} con comprobante`:""})`;
+  }
+  function orderReceiptView(order){
+    const link=receiptLinks.get(order.id);
+    if(order.receipt_path){
+      return `<p><strong>Comprobante recibido</strong> · ${fmtDate(order.receipt_received_at)}</p>
+        <button class="btn btn-outline" type="button" data-receipt-download="${esc(order.id)}">Descargar comprobante</button>`;
+    }
+    if(order.status!=="confirmado")return "";
+    if(link&&Date.parse(link.expires)>Date.now()){
+      const customer=wa(order.phone);
+      const message=`Hola, tu pedido ${order.number} está confirmado. Después de pagar por SINPE, adjuntá el comprobante aquí: ${link.url}`;
+      return `<p>Enlace para el comprobante · Vence ${fmtDate(link.expires)}</p><div class="actions">
+        <button class="btn btn-outline" type="button" data-receipt-copy="${esc(order.id)}">Copiar enlace</button>
+        ${customer?`<a class="btn btn-agua" href="${esc(customer+"?text="+encodeURIComponent(message))}" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>`:""}
+      </div>`;
+    }
+    return `<button class="btn btn-outline" type="button" data-receipt-link="${esc(order.id)}">${order.receipt_link_expires_at?"Generar un nuevo enlace":"Generar enlace para el comprobante"}</button>`;
+  }
+  function randomToken(){
+    return Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,"0")).join("");
+  }
+  async function hashToken(token){
+    return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),byte=>byte.toString(16).padStart(2,"0")).join("");
+  }
+  async function receiptAction(button){
+    const {receiptDownload,receiptLink,receiptCopy}=button.dataset;
+    const order=orders.find(item=>item.id===(receiptDownload||receiptLink||receiptCopy));
+    if(!order)return;
+    const feedback=document.getElementById("panel-feedback");
+    if(receiptLink&&order.receipt_link_expires_at&&!confirm("Al generar un nuevo enlace, el anterior dejará de funcionar. ¿Querés continuar?"))return;
+    button.disabled=true;
+    try{
+      if(receiptLink){
+        const token=randomToken();
+        const {data,error}=await sb.rpc("admin_issue_order_receipt_link",{p_order:order.id,p_hash:await hashToken(token)});
+        if(error||!data)throw Error(error?.message||"No se pudo generar el enlace.");
+        order.receipt_link_expires_at=data;
+        const url=new URL("comprobante-pedido.html",location.href);
+        url.hash=token;
+        receiptLinks.set(order.id,{url:url.href,expires:data});
+        render();app.querySelector(`[data-receipt-copy="${CSS.escape(order.id)}"]`)?.focus();
+      }else if(receiptCopy){
+        const link=receiptLinks.get(order.id);
+        if(!link||Date.parse(link.expires)<=Date.now()){render();return}
+        await navigator.clipboard.writeText(link.url);
+        feedback.textContent="Enlace copiado.";
+      }else{
+        const {data,error}=await sb.storage.from("comprobantes-pago").download(order.receipt_path);
+        if(error||!data)throw Error("No pudimos descargar el comprobante. Intentá de nuevo.");
+        const url=URL.createObjectURL(data),link=document.createElement("a");
+        const extensions={"image/jpeg":"jpg","image/png":"png","application/pdf":"pdf"};
+        link.href=url;link.download=`${order.number}.${extensions[data.type]||"bin"}`;
+        document.body.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),30_000);
+      }
+    }catch(error){
+      feedback.textContent=error.message||"Intentá de nuevo.";
+    }finally{button.disabled=false;}
+  }
   function render(){const term=q.toLowerCase();
     const choices=[
       ["solicitudes",`Recomendador (${reqs.length})`],
       ["mensajes",`Contacto (${msgs.filter(m=>!m.leido&&m.motivo!=="Lista de espera").length} sin leer)`],
       ["espera",`Lista de espera (${msgs.filter(m=>!m.leido&&m.motivo==="Lista de espera").length})`],
-      ["pedidos",`Pedidos (${orders.filter(o=>o.status==="recibido").length} nuevos)`]
+      ["pedidos",ordersTabLabel()]
     ];
     const tabs=`<div class="tabs" role="tablist" aria-label="Solicitudes y pedidos">${choices.map(([id,label])=>`<button role="tab" id="tab-${id}" aria-controls="tab-content" tabindex="${tab===id?0:-1}" data-tab="${id}" aria-selected="${tab===id}">${label}</button>`).join("")}</div>`;
     const tools=`<div class="toolbar"><input class="search" id="q" type="search" placeholder="Buscar en esta bandeja" value="${esc(q)}" aria-label="Buscar"><button class="btn btn-outline" data-action="reload">Actualizar</button></div>`;
@@ -84,6 +148,7 @@
         ${o.address?`<p>${esc(o.address)}</p>`:""}${o.notes?`<p>${esc(o.notes)}</p>`:""}
         <ul>${o.items.map(item=>`<li>${esc(item.qty)} × ${esc(item.name)} · ${esc(item.color)}${item.size?` · ${esc(item.size)}`:""} · ${money(item.price*item.qty)}</li>`).join("")}</ul>
         <p><strong>Total ${money(o.total)}</strong></p>
+        <div class="order-receipt">${orderReceiptView(o)}</div>
         <form class="actions order-status" data-id="${esc(o.id)}">
           <label>Estado <select name="status">${orderStatuses.map(status=>`<option ${o.status===status?"selected":""}>${status}</option>`).join("")}</select></label>
           <button class="btn btn-outline" type="submit">Guardar estado</button>
@@ -125,16 +190,21 @@
     e.preventDefault();
     const button=form.querySelector("button"),output=form.querySelector(".order-feedback");
     const status=form.elements.status.value;
+    const previous=orders.find(o=>o.id===form.dataset.id)?.status;
+    if(status==="pagado"&&previous!=="pagado"&&!confirm("¿Verificaste el depósito en el banco?"))return;
     button.disabled=true;output.textContent="Guardando…";
     const {data,error}=await sb.from("store_orders").update({status}).eq("id",form.dataset.id).select("id").maybeSingle();
     button.disabled=false;
     if(error||!data){output.textContent="No se pudo guardar el estado.";return}
     orders=orders.map(o=>o.id===form.dataset.id?{...o,status}:o);
     const label=app.querySelector("#tab-pedidos");
-    label.textContent=`Pedidos (${orders.filter(o=>o.status==="recibido").length} nuevos)`;
+    label.textContent=ordersTabLabel();
+    const card=form.closest(".req"),updated=orders.find(o=>o.id===form.dataset.id);
+    if(updated)card.querySelector(".order-receipt").innerHTML=orderReceiptView(updated);
     output.textContent="Estado guardado.";
   });
   app.addEventListener("click",async e=>{const el=e.target.closest("button");if(!el)return;
+    if(el.dataset.receiptCopy||el.dataset.receiptLink||el.dataset.receiptDownload){await receiptAction(el);return}
     if(el.dataset.tab){selectTab(el.dataset.tab);return}
     if(el.dataset.action==="reload"){load();return}
     if(el.dataset.read){
