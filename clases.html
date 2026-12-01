@@ -219,7 +219,144 @@
   function productsAdminView(){const ps=state.adminProducts||[],cats=[["gafas","Gafas"],["gorras","Gorras"],["entrenamiento","Entrenamiento"],["trajes","Trajes de baño"],["accesorios","Accesorios"]],paras=["Niños","Adultos","Todos"],tags=[["","Sin etiqueta"],["recomendado","Recomendado por la profe"],["nuevo","Nuevo"],["ultimas","Últimas unidades"]],dib=[["gafas","Gafas"],["gorra","Gorra"],["tabla","Tabla"],["pullbuoy","Pull buoy"],["manoplas","Manoplas"],["aletas","Aletas"],["traje","Traje enterizo"],["jammer","Jammer"],["boxer","Bóxer"],["trajenina","Traje de niña"],["tapones","Tapones"],["toalla","Toalla"],["bolso","Bolso"],["kit","Kit"]];
     const sel=(name,opts,val)=>`<select name="${name}">${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return`<option value="${escapeHTML(v)}"${v===(val??"")?" selected":""}>${escapeHTML(l)}</option>`}).join("")}</select>`;
     const form=(p,isNew)=>`<form class="product-form" data-id="${isNew?"":escapeHTML(p.id)}"><div class="pf-grid"><label>Nombre<input name="nombre" required value="${escapeHTML(p.nombre||"")}"></label><label>Precio (₡)<input name="precio" type="number" min="0" step="100" required value="${p.precio??""}"></label><label>Categoría${sel("cat",cats,p.cat)}</label><label>Para${sel("para",paras,p.para||"Todos")}</label><label>Etiqueta${sel("tag",tags,p.tag||"")}</label><label>Dibujo${sel("dibujo",dib,p.dibujo||"kit")}</label><label class="pf-wide">Frase corta<input name="corto" value="${escapeHTML(p.corto||"")}"></label><label class="pf-wide">Descripción<textarea name="descripcion" rows="3">${escapeHTML(p.descripcion||"")}</textarea></label><label class="pf-wide">La profe dice (opcional)<input name="profe" value="${escapeHTML(p.profe||"")}"></label><label>Colores (separados por coma)<input name="colores" required value="${escapeHTML((p.colores||[]).join(", "))}"></label><label>Tallas (separadas por coma; vacío si no aplica)<input name="tallas" value="${escapeHTML((p.tallas||[]).join(", "))}"></label><label>Nombre de la talla<input name="talla_nombre" value="${escapeHTML(p.talla_nombre||"Talla")}"></label><label class="pf-wide">Detalles (uno por línea)<textarea name="detalles" rows="3">${escapeHTML((p.detalles||[]).join("\n"))}</textarea></label></div><div class="pf-checks"><label class="radio-row"><input type="checkbox" name="agotado"${p.agotado?" checked":""}><span>Agotado</span></label><label class="radio-row"><input type="checkbox" name="activo"${p.activo===true?" checked":""}><span>Visible en la tienda</span></label></div><button class="btn btn-lila">${isNew?"Guardar producto":"Guardar cambios"}</button></form>`;
-    return`${storeOrdersControl()}<p class="home-note">Los productos nuevos se guardan como borrador. Marcá «Visible en la tienda» cuando estén listos. Colores disponibles: Lila, Celeste, Rosa, Negro, Blanco, Amarillo, Plateado, Azul, Transparente, Coral y Turquesa; para dos colores escribí por ejemplo "Negro/Lila".</p><details class="pf-item"><summary><strong>Agregar un producto nuevo</strong></summary>${form({},true)}</details>${ps.map(p=>`<details class="pf-item"><summary><strong>${escapeHTML(p.nombre)}</strong> · ${money(p.precio)}${p.agotado?' · <span class="status status-vencido">Agotado</span>':""}${p.activo?"":' · <span class="status status-pendiente">Borrador</span>'}</summary>${form(p,false)}</details>`).join("")||'<p class="empty">Todavía no hay productos.</p>'}`}
+    return`${storeOrdersControl()}<p class="home-note">Los productos nuevos se guardan como borrador. Marcá «Visible en la tienda» cuando estén listos. Colores disponibles: Lila, Celeste, Rosa, Negro, Blanco, Amarillo, Plateado, Azul, Transparente, Coral y Turquesa; para dos colores escribí por ejemplo "Negro/Lila".</p><details class="pf-item"><summary><strong>Agregar un producto nuevo</strong></summary>${form({},true)}<p class="muted">Después de guardar el producto podés subirle una foto principal.</p></details>${ps.map(p=>`<details class="pf-item" data-product-id="${escapeHTML(p.id)}"><summary><strong>${escapeHTML(p.nombre)}</strong> · ${money(p.precio)}${p.agotado?' · <span class="status status-vencido">Agotado</span>':""}${p.activo?"":' · <span class="status status-pendiente">Borrador</span>'}</summary><div class="product-photo-controls">
+      <p class="muted" data-photo-state>${p.photo_path?"Foto principal guardada":"Sin foto principal"}</p>
+      <button class="btn btn-outline" type="button" data-action="product-photo" data-id="${escapeHTML(p.id)}">${p.photo_path?"Cambiar foto principal":"Agregar foto principal"}</button>
+    </div>${form(p,false)}</details>`).join("")||'<p class="empty">Todavía no hay productos.</p>'}`}
+  const productPhotoBucket="fotos-productos",photoLimit=1024*1024;
+  const preparedPhotos=new WeakMap();
+
+  function productPhotoUrl(path){
+    return sb.storage.from(productPhotoBucket).getPublicUrl(path).data.publicUrl;
+  }
+  function refreshProductPhotoControl(id,path){
+    const item=$(`[data-product-id="${CSS.escape(id)}"]`);
+    if(!item)return;
+    $("[data-photo-state]",item).textContent=path?"Foto principal guardada":"Sin foto principal";
+    $('[data-action="product-photo"]',item).textContent=path?"Cambiar foto principal":"Agregar foto principal";
+  }
+  async function showProductPhoto(id){
+    const product=state.adminProducts.find(p=>p.id===id);
+    if(!product)return;
+    const current=await result(sb.from("products").select("photo_path").eq("id",id).single());
+    product.photo_path=current.photo_path;
+    refreshProductPhotoControl(id,product.photo_path);
+    showDialog("Foto principal",`<form id="product-photo-form" data-id="${escapeHTML(id)}" data-previous="${escapeHTML(product.photo_path||"")}">
+      <p><strong>${escapeHTML(product.nombre)}</strong></p>
+      <div class="field">
+        <label for="product-photo-file">Elegí una foto del producto</label>
+        <input id="product-photo-file" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="product-photo-help photo-error">
+        <p id="product-photo-help" class="muted">JPG, PNG o WebP de hasta 12 MB. La foto se optimiza antes de subirla y se mostrará en la tienda cuando el producto esté visible.</p>
+      </div>
+      <img id="product-photo-preview" class="photo-preview" alt="${product.photo_path?"Foto actual":"Vista previa de la nueva foto"}" ${product.photo_path?`src="${escapeHTML(productPhotoUrl(product.photo_path))}"`:"hidden"}>
+      <p id="photo-error" class="error" role="alert"></p>
+      <p id="photo-progress" role="status"></p>
+      <div class="actions"><button class="btn btn-lila" type="submit" disabled>Guardar foto</button></div>
+      ${product.photo_path?`<details style="margin-top:12px"><summary>Quitar foto actual</summary>
+        <p>El producto volverá a mostrar su dibujo.</p>
+        <button type="button" class="btn btn-outline" data-action="remove-product-photo" data-id="${escapeHTML(id)}">Confirmar que querés quitar la foto</button></details>`:""}
+    </form>`);
+  }
+  async function optimizeProductPhoto(file){
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||!file.size||file.size>12*1024*1024){
+      throw Error("Elegí una foto JPG, PNG o WebP de hasta 12 MB.");
+    }
+    const source=URL.createObjectURL(file);
+    const image=new Image();
+    try{
+      image.src=source;
+      await image.decode();
+      const scale=Math.min(1,1200/Math.max(image.naturalWidth,image.naturalHeight));
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+      canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+      const context=canvas.getContext("2d");
+      context.drawImage(image,0,0,canvas.width,canvas.height);
+      const encode=(format,quality)=>new Promise(resolve=>canvas.toBlob(resolve,format,quality));
+      // Los navegadores que no codifican WebP pueden producir PNG. En ese caso guardamos JPEG.
+      let blob=await encode("image/webp",.8);
+      if(blob?.type!=="image/webp"){
+        context.globalCompositeOperation="destination-over";
+        context.fillStyle="white";context.fillRect(0,0,canvas.width,canvas.height);
+        blob=await encode("image/jpeg",.8);
+      }
+      if(blob?.size>photoLimit)blob=await encode(blob.type,.6);
+      if(!blob||!blob.size||blob.size>photoLimit||!["image/webp","image/jpeg"].includes(blob.type)){
+        throw Error("La foto optimizada pesa demasiado. Elegí una imagen más liviana.");
+      }
+      return blob;
+    }finally{
+      URL.revokeObjectURL(source);
+    }
+  }
+  function previewDataUrl(blob){
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result);
+      reader.onerror=()=>reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
+  async function prepareProductPhoto(input){
+    const form=input.form,file=input.files[0],preview=$("#product-photo-preview",form);
+    const button=$('button[type="submit"]',form),message=$("#photo-progress",form),error=$("#photo-error",form);
+    preparedPhotos.delete(form);button.disabled=true;error.textContent="";input.removeAttribute("aria-invalid");
+    if(form.dataset.previous){
+      preview.hidden=false;preview.src=productPhotoUrl(form.dataset.previous);preview.alt="Foto actual";
+    }else{
+      preview.hidden=true;preview.removeAttribute("src");
+    }
+    message.textContent=file?"Preparando vista previa…":"";
+    if(!file)return;
+    const current=()=>form.isConnected&&input.files[0]===file;
+    try{
+      const blob=await optimizeProductPhoto(file);
+      const dataUrl=await previewDataUrl(blob);
+      if(!current())return;
+      const ext=blob.type==="image/webp"?"webp":"jpg";
+      preparedPhotos.set(form,{blob,path:`${form.dataset.id}/${crypto.randomUUID()}.${ext}`,uploaded:false});
+      preview.src=dataUrl;preview.alt="Vista previa de la nueva foto";preview.hidden=false;
+      message.textContent="Vista previa lista.";button.disabled=false;
+    }catch(errorValue){
+      if(!current())return;
+      error.textContent=errorValue instanceof Error&&/^(Elegí|La foto optimizada)/.test(errorValue.message)
+        ?errorValue.message:"No pudimos preparar la foto. Probá con otro archivo JPG o PNG.";
+      input.setAttribute("aria-invalid","true");message.textContent="";
+    }
+  }
+  async function saveProductPhoto(form,draft){
+    const id=form.dataset.id,previous=form.dataset.previous||null;
+    const path=draft?.path??null,error=$("#photo-error",form),progress=$("#photo-progress",form);
+    const controls=[...form.querySelectorAll("button,input")].filter(control=>!control.disabled);
+    controls.forEach(control=>control.disabled=true);
+    progress.textContent=draft?"Guardando foto…":"Quitando foto…";error.textContent="";
+    try{
+      const bucket=sb.storage.from(productPhotoBucket);
+      if(draft&&!draft.uploaded){
+        const {error:uploadError}=await bucket.upload(path,draft.blob,{
+          contentType:draft.blob.type,cacheControl:"86400",upsert:false
+        });
+        if(uploadError&&String(uploadError.statusCode)!=="409"&&uploadError.error!=="Duplicate"&&
+          !/already exists/i.test(uploadError.message||""))throw Error("No pudimos subir la foto. Volvé a intentar.");
+        draft.uploaded=true;
+      }
+      await result(sb.rpc("admin_set_product_photo",{p_product:id,p_photo:path,p_previous:previous}));
+      const product=state.adminProducts.find(p=>p.id===id);
+      if(product)product.photo_path=path;
+      refreshProductPhotoControl(id,path);
+      if(form.isConnected&&dialog.open)closeDialog();
+      toast(path?"Foto principal guardada":"Foto principal quitada");
+      if(previous&&previous!==path){
+        const {error:cleanupError}=await bucket.remove([previous]).catch(error=>({error}));
+        if(cleanupError)console.warn("No se pudo liberar la foto anterior de Storage.");
+      }
+    }catch(saveError){
+      error.textContent=errorText(saveError);
+    }finally{
+      controls.forEach(control=>control.disabled=false);
+      progress.textContent="";
+    }
+  }
   async function loadAdminAgenda(){
     const day=dateKey(agendaDate),start=localISO(day,"00:00"),end=localISO(dateKey(addDays(fromKey(day),1)),"00:00");
     const [bookings,rain]=await Promise.all([
@@ -488,6 +625,11 @@
       $("#email").setAttribute("aria-invalid","true");$("#email").focus();return;
     }const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;toast("Si el correo está registrado, le llegará un enlace para cambiar la contraseña.")}if(action==="logout"){await API.logout();activeTab="clases";location.hash="#clases";render();toast("Sesión cerrada")}if(action==="cancel-start"){const b=state.bookings.find(x=>x.id===id),o=state.occurrences.find(x=>occurrenceKey(x.type,x.starts_at)===occurrenceKey(b.class_type,b.starts_at))||{type:b.class_type,date:occurrenceDate(b),time:occurrenceTime(b)};confirmInPage("Cancelar clase",`¿Querés cancelar ${CLASES[o.type]?.nombre||o.type} del ${titleDate(o.date)} a las ${o.time}?`,"cancel-confirm",id)}if(action==="cancel-confirm"){await API.cancel(id);closeDialog();render();toast("Clase cancelada")}if(action==="reschedule-start")rescheduleDialog(id);if(action==="reschedule-confirm"){const to=document.querySelector('input[name="move-to"]:checked')?.value;if(!to){toast("Elegí una fecha");return}await API.reschedule(id,to);closeDialog();render();toast("Fecha cambiada")}if(action==="report-payment"){await API.reportPayment(id);render();toast("Pago reportado")}if(action==="copy"){try{await navigator.clipboard.writeText(el.dataset.copy);toast("Copiado")}catch{toast("No se pudo copiar")}}if(action==="remove-student")confirmInPage("Quitar alumno","¿Querés quitar este alumno de tu cuenta?","remove-confirm",id);if(action==="remove-confirm"){await API.removeStudent(id);closeDialog();render();toast("Alumno eliminado")}if(action==="open-schedule"){await scheduleDialog();return}if(action==="agenda-shift")await setAgendaDate(addDays(agendaDate,Number(el.dataset.delta)),el);
     if(action==="agenda-today")await setAgendaDate(crNow(),el);
+    if(action==="product-photo"){
+      busy(el,true);
+      try{await showProductPhoto(id);}finally{busy(el,false)}
+    }
+    if(action==="remove-product-photo"&&!el.disabled)await saveProductPhoto(el.form,null);
     if(action==="store-refresh"){
       busy(el,true);
       try{await loadAdminProducts();render();$("#store-orders-control")?.focus();}finally{busy(el,false)}
@@ -705,10 +847,44 @@
       busy(button,false);
     }
   });
+  dialog.addEventListener("change",event=>{
+    if(event.target.id==="product-photo-file")prepareProductPhoto(event.target);
+  });
+  dialog.addEventListener("submit",async event=>{
+    const form=event.target;
+    if(form.id!=="product-photo-form")return;
+    event.preventDefault();
+    const button=form.querySelector('button[type="submit"]'),draft=preparedPhotos.get(form);
+    if(!button.disabled&&draft)await saveProductPhoto(form,draft);
+  });
   document.addEventListener("submit",async e=>{const form=e.target;if(!form.classList||!form.classList.contains("product-form"))return;e.preventDefault();const d=Object.fromEntries(new FormData(form)),button=form.querySelector("button"),list=v=>String(v||"").split(",").map(x=>x.trim()).filter(Boolean);
     const row={nombre:String(d.nombre||"").trim(),precio:Math.round(Number(d.precio)),cat:d.cat,para:d.para,tag:d.tag||null,dibujo:d.dibujo,corto:String(d.corto||"").trim(),descripcion:String(d.descripcion||"").trim(),profe:String(d.profe||"").trim()||null,colores:list(d.colores),tallas:list(d.tallas).length?list(d.tallas):null,talla_nombre:String(d.talla_nombre||"").trim()||"Talla",detalles:String(d.detalles||"").split("\n").map(x=>x.trim()).filter(Boolean),agotado:form.elements.agotado.checked,activo:form.elements.activo.checked,updated_at:new Date().toISOString()};
     if(!row.nombre||!(row.precio>=0)||!row.colores.length){toast("Revisá el nombre, el precio y al menos un color.");return}
-    busy(button,true);try{if(form.dataset.id){await result(sb.from("products").update(row).eq("id",form.dataset.id))}else{const base=row.nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"producto",ps=state.adminProducts||[],id=ps.some(p=>p.id===base)?base+"-"+Date.now().toString(36):base;await result(sb.from("products").insert({...row,id,orden:Math.max(0,...ps.map(p=>p.orden||0))+1}))}await loadAdminProducts();render();toast(row.activo?"Producto visible en la tienda":"Borrador guardado")}catch(err){toast(errorText(err))}finally{busy(button,false)}});
+    if(button.disabled)return;
+    busy(button,true);
+    try{
+      let id=form.dataset.id;
+      const isNew=!id;
+      if(isNew){
+        const base=row.nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+          .replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"producto";
+        const products=state.adminProducts||[];
+        id=products.some(p=>p.id===base)?base+"-"+Date.now().toString(36):base;
+        await result(sb.from("products").insert({...row,id,orden:Math.max(0,...products.map(p=>p.orden||0))+1}));
+      }else{
+        await result(sb.from("products").update(row).eq("id",id));
+      }
+      await loadAdminProducts();render();
+      const item=$(`[data-product-id="${CSS.escape(id)}"]`);
+      if(item){
+        item.open=true;
+        item.scrollIntoView({block:"start",behavior:"instant"});
+        $(isNew?'[data-action="product-photo"]':"summary",item)?.focus({preventScroll:true});
+      }
+      toast(row.activo?"Producto visible en la tienda":"Borrador guardado");
+    }catch(err){toast(errorText(err))}
+    finally{busy(button,false)}
+  });
   document.addEventListener("change",e=>{if(e.target.name==="bookingStudent"){selectedStudent=e.target.value;render()}if(e.target.name==="isSelf"){const n=$("#student-name"),a=$("#student-age"),checked=e.target.checked;if(checked){n.value=$("#reg-name").value;a.value="Persona adulta"}n.readOnly=checked;a.readOnly=checked}});
   document.addEventListener("submit",async e=>{const form=e.target;if(!["authForm","addStudentForm","recoveryForm"].includes(form.id))return;e.preventDefault();const data=Object.fromEntries(new FormData(form)),button=form.querySelector('button[type="submit"]')||form.querySelector("button");if(button.disabled)return;busy(button,true);button.textContent=form.id==="authForm"?"Procesando…":"Guardando…";try{if(form.id==="authForm"){const error=$("#form-error");if(error)error.textContent="";if(form.querySelector("#email")){
       const email=form.elements.email,password=form.elements.password;

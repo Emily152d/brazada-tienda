@@ -99,7 +99,11 @@
     .pool-panel { position:relative; isolation:isolate; min-height:370px; border-radius:30px; background:transparent; display:grid; place-items:center; padding:25px; }
         .hero-kids { position:absolute; right:max(0px,calc(50% - 215px)); top:-18px; z-index:2; width:min(132px,30%); height:auto; transform:rotate(9deg); filter:drop-shadow(0 10px 18px rgba(30,20,48,.18)); }
     .feature-card { width:min(310px,90%); background:var(--surface); border:1px solid rgba(255,255,255,.7); box-shadow:var(--shadow); border-radius:24px; padding:15px; transform:rotate(2deg); }
-    .feature-art { border-radius:16px; background:var(--tile); }
+    .feature-art { border-radius:16px; background:var(--tile); overflow:hidden; }
+    .product-photo { display:block; width:100%; height:100%; object-fit:contain; }
+    .feature-art .product-photo { height:clamp(170px,27vw,300px); }
+    .modal-art .product-photo { height:auto; max-height: min(56vh,560px); }
+    .mini-art .product-photo { height:56px; }
     .feature-card .product-drawing { height:190px; }
     .feature-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 3px 0; }
     .feature-foot h2 { margin:0; font-size:1.15rem; }
@@ -566,9 +570,17 @@
     function subtotal() { return cart.reduce((n,x)=>{const p=findProduct(x.id);return n+(p?p.precio*x.qty:0);},0); }
     function colorSwatch(name,extra="") { const c=splitColor(name); const fill=name.includes("/")?`linear-gradient(90deg,${c.main} 0 50%,${c.accent} 50% 100%)`:c.main; return `<span class="swatch-dot ${extra}" style="background:${fill}" aria-hidden="true"></span>`; }
     function tagHTML(tag,agotado) { if(agotado)return `<span class="tag agotado">Agotado</span>`; const labels={recomendado:"Recomendado por la profe",nuevo:"Nuevo",ultimas:"Últimas unidades"}; return tag?`<span class="tag ${tag}">${labels[tag]}</span>`:""; }
+    function productArtwork(product, color=product.colores[0], context="card"){
+      const {main,accent}=splitColor(color);
+      if(!product.photo_path)return draw(product.dibujo,main,accent,product.nombre);
+      const path=product.photo_path.split("/").map(encodeURIComponent).join("/");
+      const url=new URL(`/storage/v1/object/public/fotos-productos/${path}`,PRODUCTS_URL);
+      const alt=context==="detail"?product.nombre:"";
+      return `<img class="product-photo" src="${escapeHTML(url.href)}" alt="${escapeHTML(alt)}" ${context==="card"?'loading="lazy"':""}
+        decoding="async" data-photo-id="${escapeHTML(product.id)}" data-photo-color="${escapeHTML(color)}">`;
+    }
     function productCard(p) {
-      const c=splitColor(p.colores[0]);
-      return `<article class="product-card">${tagHTML(p.tag,p.agotado)}<div class="art-tile">${draw(p.dibujo,c.main,c.accent,p.nombre)}</div><div class="card-body"><p class="card-kicker">${CAT_NAMES[p.cat]} · ${p.para}${p.para==="Niños"?'<span class="kids-badge">Emily Kids</span>':""}</p><h3>${escapeHTML(p.nombre)}</h3><p class="product-short">${escapeHTML(p.corto)}</p><span class="card-price">${money(p.precio)}</span><div class="swatches" role="img" aria-label="Colores disponibles">${p.colores.map(n=>colorSwatch(n)).join("")}</div></div><button class="card-hit" type="button" data-action="open-product" data-id="${p.id}" aria-label="Ver ${escapeHTML(p.nombre)}"></button></article>`;
+      return `<article class="product-card">${tagHTML(p.tag,p.agotado)}<div class="art-tile">${productArtwork(p)}</div><div class="card-body"><p class="card-kicker">${CAT_NAMES[p.cat]} · ${p.para}${p.para==="Niños"?'<span class="kids-badge">Emily Kids</span>':""}</p><h3>${escapeHTML(p.nombre)}</h3><p class="product-short">${escapeHTML(p.corto)}</p><span class="card-price">${money(p.precio)}</span><div class="swatches" role="img" aria-label="Colores disponibles">${p.colores.map(n=>colorSwatch(n)).join("")}</div></div><button class="card-hit" type="button" data-action="open-product" data-id="${p.id}" aria-label="Ver ${escapeHTML(p.nombre)}"></button></article>`;
     }
     function renderProducts() {
       const status=$("#catalog-status");
@@ -594,15 +606,13 @@
     function openProduct(id) {
       const p=findProduct(id); if(!p)return;
       state.activeProduct=p;state.selectedColor=0;state.selectedSize="";state.quantity=1;
-      $("#modal-art").innerHTML=draw(p.dibujo,...Object.values(splitColor(p.colores[0])),p.nombre);
       renderProductModal(); $("#product-dialog").showModal(); focusFirst($("#product-dialog"));
     }
     function renderProductModal() {
       const p=state.activeProduct;if(!p)return;
-      const {main,accent}=splitColor(p.colores[state.selectedColor]);
       const ordersOpen=shopOrdersStatus==="open";
       const addDisabled=!ordersOpen||p.agotado||(p.tallas&&!state.selectedSize);
-      $("#modal-art").innerHTML=draw(p.dibujo,main,accent,p.nombre);
+      $("#modal-art").innerHTML=productArtwork(p,p.colores[state.selectedColor],"detail");
       const sizeBlock=p.tallas?`<span class="option-label" id="size-label">${escapeHTML(p.tallaNombre)}</span><div class="size-options" role="group" aria-labelledby="size-label">${p.tallas.map(s=>`<button type="button" class="size-option" data-size="${escapeHTML(s)}" aria-pressed="${state.selectedSize===s}">${escapeHTML(s)}</button>`).join("")}</div>${["trajes","entrenamiento"].includes(p.cat)&&["aletas","traje","trajenina","jammer","boxer"].includes(p.dibujo)?`<p class="size-note">Guía de tallas: si tenés dudas, consultale a la profe antes de confirmar.</p>`:""}`:`<span class="option-label">Talla</span><p class="size-note">${p.id==="gafas-junior"?"Talla única, recomendada para niños de 6 a 12 años.":"Talla única."}</p>`;
       $("#modal-info").innerHTML=`<div class="modal-kicker">${CAT_NAMES[p.cat]} · ${p.para}</div><h2 id="modal-name">${escapeHTML(p.nombre)}</h2><div class="modal-price">${money(p.precio)}</div><p class="modal-desc">${escapeHTML(p.desc)}</p>${p.profe?`<div class="profe-quote"><strong>La profe dice</strong>${escapeHTML(p.profe)}</div>`:""}<span class="option-label" id="color-label">Color: ${escapeHTML(p.colores[state.selectedColor])}</span><div class="color-options" role="radiogroup" aria-labelledby="color-label">${p.colores.map((c,i)=>`<button type="button" class="color-option" role="radio" aria-checked="${i===state.selectedColor}" tabindex="${i===state.selectedColor?0:-1}" data-color="${i}">${colorSwatch(c)}${escapeHTML(c)}</button>`).join("")}</div>${sizeBlock}<div class="qty-row"><strong>Cantidad</strong><div class="stepper"><button type="button" data-action="modal-qty" data-delta="-1" aria-label="Reducir cantidad">−</button><output>${state.quantity}</output><button type="button" data-action="modal-qty" data-delta="1" aria-label="Aumentar cantidad">+</button></div></div><button class="btn btn-lila modal-add" type="button" data-action="add-cart" ${addDisabled?"disabled":""}>${!ordersOpen?"Pedidos no disponibles":p.agotado?"Agotado por ahora":p.tallas&&!state.selectedSize?"Elegí una talla":`Agregar al carrito · ${money(p.precio*state.quantity)}`}</button>${!ordersOpen?`<p class="size-note">${shopOrdersMessage()}</p>`:""}<ul class="detail-list">${p.detalles.map(x=>`<li>${escapeHTML(x)}</li>`).join("")}</ul>`;
     }
@@ -623,7 +633,7 @@
         content.innerHTML=notice+undo+`<div class="empty-cart"><h3>Tu carrito está vacío</h3><p>Podés elegir tus productos y volver aquí cuando querás.</p><button class="btn btn-lila" type="button" data-action="browse-products">Ver productos</button></div>`;
         foot.innerHTML="";return;
       }
-      content.innerHTML=notice+undo+cart.map((line,i)=>{const p=findProduct(line.id);if(!p)return "";const c=splitColor(line.color||p.colores[0]);return `<div class="cart-line"><div class="mini-art">${draw(p.dibujo,c.main,c.accent,p.nombre)}</div><div><p class="line-name">${escapeHTML(p.nombre)}</p><p class="line-sub">${escapeHTML(line.color||p.colores[0])}${line.size?` · ${escapeHTML(line.size)}`:""}</p><span class="line-price">${money(p.precio)} c/u</span><div class="line-actions"><div class="stepper"><button type="button" data-action="line-qty" data-index="${i}" data-delta="-1" aria-label="Reducir cantidad de ${escapeHTML(p.nombre)}">−</button><output>${line.qty}</output><button type="button" data-action="line-qty" data-index="${i}" data-delta="1" aria-label="Aumentar cantidad de ${escapeHTML(p.nombre)}">+</button></div><button type="button" class="remove" data-action="remove-line" data-index="${i}" aria-label="Quitar ${escapeHTML(p.nombre)}">Quitar</button></div></div><strong>${money(p.precio*line.qty)}</strong></div>`;}).join("");
+      content.innerHTML=notice+undo+cart.map((line,i)=>{const p=findProduct(line.id);if(!p)return "";return `<div class="cart-line"><div class="mini-art">${productArtwork(p,line.color||p.colores[0],"cart")}</div><div><p class="line-name">${escapeHTML(p.nombre)}</p><p class="line-sub">${escapeHTML(line.color||p.colores[0])}${line.size?` · ${escapeHTML(line.size)}`:""}</p><span class="line-price">${money(p.precio)} c/u</span><div class="line-actions"><div class="stepper"><button type="button" data-action="line-qty" data-index="${i}" data-delta="-1" aria-label="Reducir cantidad de ${escapeHTML(p.nombre)}">−</button><output>${line.qty}</output><button type="button" data-action="line-qty" data-index="${i}" data-delta="1" aria-label="Aumentar cantidad de ${escapeHTML(p.nombre)}">+</button></div><button type="button" class="remove" data-action="remove-line" data-index="${i}" aria-label="Quitar ${escapeHTML(p.nombre)}">Quitar</button></div></div><strong>${money(p.precio*line.qty)}</strong></div>`;}).join("");
       foot.innerHTML=`<div class="subtotal-row"><span>Subtotal</span><strong>${money(subtotal())}</strong></div>${shopOrdersStatus==="open"?'<button class="btn btn-lila" type="button" data-action="checkout">Continuar con el pedido</button>':
         shopOrdersStatus==="unavailable"?'<button class="btn btn-outline" type="button" data-action="retry-products">Reintentar</button>':""}`;
     }
@@ -714,7 +724,17 @@
       }
       if(button){const old=button.textContent;button.textContent=copied?"Copiado":"Seleccioná y copiá";setTimeout(()=>button.textContent=old,1800);}
     }
-    function renderFeature() { const p=findProduct("kit"); $(".pool-panel").hidden=!p; if(!p)return; const c=splitColor(p.colores[0]);$("#feature-art").innerHTML=draw(p.dibujo,c.main,c.accent,p.nombre);$("#feature-price").textContent=money(p.precio); }
+    function renderFeature() { const p=findProduct("kit"); $(".pool-panel").hidden=!p; if(!p)return; $("#feature-art").innerHTML=productArtwork(p,p.colores[0],"feature");$("#feature-price").textContent=money(p.precio); }
+
+    document.addEventListener("error",event=>{
+      const image=event.target;
+      if(!(image instanceof HTMLImageElement)||!image.dataset.photoId)return;
+      const product=findProduct(image.dataset.photoId);
+      if(!product)return;
+      const {main,accent}=splitColor(image.dataset.photoColor);
+      image.insertAdjacentHTML("afterend",draw(product.dibujo,main,accent,product.nombre));
+      image.remove();
+    },true);
 
     function keepControlFocus(el, rerender) {
       const selector=Object.entries(el.dataset).map(([key,value])=>

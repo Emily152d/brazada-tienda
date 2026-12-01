@@ -60,6 +60,12 @@ En **Panel → Agenda → Agendar clase**, una serie de hasta 12 semanas conserv
 
 En **Panel → Productos → Pedidos de la tienda** podés pausar o abrir nuevos pedidos. El catálogo y los pedidos ya recibidos siguen disponibles. Antes de abrir, revisá qué productos están visibles, sus precios y sus variantes.
 
+### Fotos del catálogo
+
+En **Panel → Productos**, guardá el producto y elegí **Agregar foto principal**. El panel muestra una vista previa y reduce el tamaño antes de guardar. Acepta JPG, PNG y WebP. Cuando el producto está visible, la tienda muestra su foto en el catálogo y en el detalle.
+
+Los archivos comerciales se guardan en el bucket público `fotos-productos` de Supabase Storage. La base guarda únicamente la ruta. El script de respaldo de la base incluye esas rutas y los archivos se respaldan aparte desde Storage.
+
 ### Avisos de contacto y lista de espera
 
 La función privada `avisos-contacto` agrupa las solicitudes nuevas sin leer en un correo con el enlace al panel. El contenido de las consultas queda en Supabase. Para activarla, aplicá la migración `20261201120000_seguimiento.sql` y configurá estos secretos de Edge Functions.
