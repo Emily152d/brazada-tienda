@@ -88,18 +88,31 @@
     const link=receiptLinks.get(order.id);
     if(order.receipt_path){
       return `<p><strong>Comprobante recibido</strong> · ${fmtDate(order.receipt_received_at)}</p>
-        <button class="btn btn-outline" type="button" data-receipt-download="${esc(order.id)}">Descargar comprobante</button>`;
+        <button class="btn btn-outline" type="button" data-receipt-download="${esc(order.id)}">Descargar comprobante</button>
+        ${order.status==="confirmado"?`<details>
+          <summary>Pedir otro comprobante</summary>
+          <form class="field order-replacement-form" data-id="${esc(order.id)}" data-path="${esc(order.receipt_path)}">
+            <label>Motivo para el cliente <textarea name="reason" maxlength="300" required></textarea></label>
+            <p class="error" role="status"></p>
+            <button class="btn btn-outline" type="submit">Solicitar reemplazo</button>
+          </form>
+        </details>`:""}`;
     }
     if(order.status!=="confirmado")return "";
-    if(link&&Date.parse(link.expires)>Date.now()){
+    const note=order.receipt_review_note;
+    const information=note?`<p><strong>Esperando otro comprobante.</strong> ${esc(note)}</p>`
+      :order.account_id?'<p>El cliente puede adjuntar el comprobante desde Mis pedidos.</p>':"";
+    if(link&&order.receipt_link_expires_at===link.expires&&Date.parse(link.expires)>Date.now()){
       const customer=wa(order.phone);
-      const message=`Hola, tu pedido ${order.number} está confirmado. Después de pagar por SINPE, adjuntá el comprobante aquí: ${link.url}`;
-      return `<p>Enlace para el comprobante · Vence ${fmtDate(link.expires)}</p><div class="actions">
+      const message=note
+        ?`Hola, necesito otro comprobante para el pedido ${order.number}. ${note} Podés adjuntarlo aquí: ${link.url}`
+        :`Hola, tu pedido ${order.number} está confirmado. Después de pagar por SINPE, adjuntá el comprobante aquí: ${link.url}`;
+      return `${information}<p>Enlace para el comprobante · Vence ${fmtDate(link.expires)}</p><div class="actions">
         <button class="btn btn-outline" type="button" data-receipt-copy="${esc(order.id)}">Copiar enlace</button>
         ${customer?`<a class="btn btn-agua" href="${esc(customer+"?text="+encodeURIComponent(message))}" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>`:""}
       </div>`;
     }
-    return `<button class="btn btn-outline" type="button" data-receipt-link="${esc(order.id)}">${order.receipt_link_expires_at?"Generar un nuevo enlace":"Generar enlace para el comprobante"}</button>`;
+    return `${information}<button class="btn btn-outline" type="button" data-receipt-link="${esc(order.id)}">${order.receipt_link_expires_at?"Generar un nuevo enlace":"Generar enlace para el comprobante"}</button>`;
   }
   function orderAccountView(order){
     if(order.account_id)return '<p class="muted" tabindex="-1">Pedido vinculado a una cuenta.</p>';
@@ -311,7 +324,57 @@
       if(current)current.textContent=error.message;
     }finally{savingOrders.delete(id);button.disabled=false;}
   }
+  function showOrderChange(order,source,message){
+    if(tab!=="pedidos")return;
+    const id=order.id,list=matchingOrders();
+    const current=app.querySelector(`.order-status[data-id="${CSS.escape(id)}"]`);
+    const visible=list.some(o=>o.id===id);
+    app.querySelector("#tab-pedidos").textContent=ordersTabLabel();
+    const filter=app.querySelector('[data-order-filter="receipts"]');
+    filter.textContent=`Comprobantes por revisar (${reviewCount()})`;
+    if(current){
+      const card=current.closest(".req"),focus=document.activeElement;
+      const restoreFocus=card.contains(focus)||(card.contains(source)&&focus===document.body);
+      if(visible){
+        current.elements.status.value=order.status;
+        const receipt=card.querySelector(".order-receipt");
+        receipt.innerHTML=orderReceiptView(order);
+        if(restoreFocus&&source.matches(".order-replacement-form"))receipt.querySelector("button")?.focus();
+      }else{
+        card.remove();
+        if(restoreFocus)app.querySelector('[data-order-filter][aria-pressed="true"]')?.focus();
+      }
+    }else if(visible){
+      render({listOnly:true});
+    }
+    document.getElementById("order-results").textContent=orderResultText(list.length);
+    document.getElementById("panel-feedback").textContent=message;
+  }
+  async function requestOrderReplacement(form){
+    const {id,path}=form.dataset;
+    if(savingOrders.has(id))return;
+    const order=orders.find(item=>item.id===id);
+    if(!order)return;
+    const output=form.querySelector("[role=status]");
+    if(loading){output.textContent="Esperá a que termine de actualizarse la bandeja.";return}
+    const note=form.elements.reason.value.trim();
+    if(!note){output.textContent="Escribí el motivo para el cliente.";form.elements.reason.focus();return}
+    const button=form.querySelector("button");
+    savingOrders.add(id);
+    button.disabled=true;output.textContent="Guardando solicitud…";
+    try{
+      const {data,error}=await sb.rpc("admin_request_order_receipt_replacement",{p_order:id,p_path:path,p_note:note});
+      if(error||!data)throw Error(error?.code==="P0001"?error.message:"No pudimos solicitar otro comprobante. Intentá de nuevo.");
+      Object.assign(order,{account_receipt_slot:data,receipt_review_note:note,receipt_path:null,receipt_received_at:null,receipt_link_expires_at:null});
+      receiptLinks.delete(id);
+      showOrderChange(order,form,"Se solicitó otro comprobante.");
+    }catch(error){
+      const current=output.isConnected?output:document.getElementById("panel-feedback");
+      if(current)current.textContent=error.message;
+    }finally{savingOrders.delete(id);button.disabled=false;}
+  }
   app.addEventListener("submit",async e=>{
+    if(e.target.matches(".order-replacement-form")){e.preventDefault();await requestOrderReplacement(e.target);return}
     if(e.target.matches(".order-account-form")){e.preventDefault();await linkOrder(e.target);return}
     const form=e.target.closest(".order-status");
     if(!form)return;
@@ -321,36 +384,22 @@
     if(savingOrders.has(id))return;
     if(loading){output.textContent="Esperá a que termine de actualizarse la bandeja.";return}
     const status=form.elements.status.value;
-    const previous=orders.find(o=>o.id===id)?.status;
+    const order=orders.find(o=>o.id===id);
+    if(!order)return;
+    const previous=order.status;
     if(status==="pagado"&&previous!=="pagado"&&!confirm("¿Verificaste el depósito en el banco?"))return;
     savingOrders.add(id);
     button.disabled=true;output.textContent="Guardando…";
     try{
-      const {data,error}=await sb.from("store_orders").update({status}).eq("id",id).select("id").maybeSingle();
+      let update=sb.from("store_orders").update({status}).eq("id",id).eq("status",previous);
+      if(status==="pagado"&&order.account_receipt_slot){
+        update=update.eq("account_receipt_slot",order.account_receipt_slot);
+        update=order.receipt_path?update.eq("receipt_path",order.receipt_path):update.is("receipt_path",null);
+      }
+      const {data,error}=await update.select("id").maybeSingle();
       if(error||!data)throw new Error("Falló el guardado");
       orders=orders.map(o=>o.id===id?{...o,status}:o);
-      if(tab==="pedidos"){
-        const filter=app.querySelector('[data-order-filter="receipts"]');
-        const updated=orders.find(o=>o.id===id);
-        const list=matchingOrders();
-        const current=app.querySelector(`.order-status[data-id="${CSS.escape(id)}"]`);
-        const visible=list.some(o=>o.id===id);
-        app.querySelector("#tab-pedidos").textContent=ordersTabLabel();
-        filter.textContent=`Comprobantes por revisar (${reviewCount()})`;
-        if(current&&!visible){
-          const focus=document.activeElement;
-          const restoreFocus=current.contains(focus)||(current===form&&focus===document.body);
-          current.closest(".req").remove();
-          if(restoreFocus)app.querySelector('[data-order-filter][aria-pressed="true"]')?.focus();
-        }else if(current){
-          current.elements.status.value=status;
-          current.closest(".req").querySelector(".order-receipt").innerHTML=orderReceiptView(updated);
-        }else if(visible){
-          render({listOnly:true});
-        }
-        document.getElementById("order-results").textContent=orderResultText(list.length);
-        document.getElementById("panel-feedback").textContent="Estado guardado.";
-      }
+      showOrderChange(orders.find(o=>o.id===id),form,"Estado guardado.");
     }catch{output.textContent="No se pudo guardar el estado. Intentá de nuevo.";}
     finally{savingOrders.delete(id);button.disabled=false;}
   });

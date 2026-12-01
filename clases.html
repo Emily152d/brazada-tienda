@@ -234,17 +234,80 @@
   function capitalize(s){return s.charAt(0).toUpperCase()+s.slice(1)}
   function bookingCard(b,past=false){
     const rain=b.status==="por reprogramar";const o=state.occurrences.find(x=>occurrenceKey(x.type,x.starts_at)===occurrenceKey(b.class_type,b.starts_at))||{type:b.class_type,starts_at:b.starts_at,date:occurrenceDate(b),time:occurrenceTime(b),location:classLocation(b.class_type),id:occurrenceKey(b.class_type,b.starts_at)},student=state.students.find(s=>s.id===b.student_id);if(!student)return"";return`<article class="booking-card"><div><h3>${escapeHTML(CLASES[o.type]?.nombre||o.type)} · ${escapeHTML(student.name)}</h3><p>${titleDate(o.date,true)} · ${escapeHTML(o.time)}</p><p>${o.location}${past?(b.status==="asistió"?" · Asistió":b.status==="ausente"?" · No asistió":""):""}</p>${rain?'<p><strong>Por reprogramar por lluvia</strong></p><p>Emily coordinará una nueva fecha.</p>':past?"":poolReminder(o.type)+classForecast(o)}</div>${rain?`<button class="btn btn-outline" data-action="cancel-start" data-id="${b.id}">Cancelar clase</button>`:!past?isLate(o)?`<p>Faltan menos de 12 horas. <a href="${waLink(`Hola Emily, necesito conversar sobre la clase de ${student.name} del ${titleDate(o.date)}.`)}" target="_blank" rel="noopener">Escribile a la profe por WhatsApp.</a></p>`:`<div class="actions">${selfServiceOpen?`<button class="btn btn-outline" data-action="reschedule-start" data-id="${b.id}">Cambiar fecha</button>`:""}<button class="btn btn-outline" data-action="cancel-start" data-id="${b.id}">Cancelar</button></div>`:""}</article>`}
+  function familyOrderReceipt(order){
+    if(order.status!=="confirmado")return "";
+    if(order.receipt_received)return '<p class="chip" data-order-receipt-status tabindex="-1">Comprobante recibido · Pago por revisar</p>';
+    if(!order.receipt_revision)return "";
+    return `${order.receipt_review_note?`<p class="home-note"><strong>Emily solicitó otro comprobante.</strong> ${escapeHTML(order.receipt_review_note)}</p>`:""}
+      <button type="button" class="btn btn-outline" data-action="attach-order-receipt" data-id="${escapeHTML(order.number)}">
+        ${order.receipt_review_note?"Adjuntar nuevo comprobante":"Adjuntar comprobante"}
+      </button>`;
+  }
+  function showOrderReceipt(number){
+    const order=familyOrders.rows?.find(item=>item.number===number);
+    if(!order?.receipt_revision||order.receipt_received||order.status!=="confirmado")return;
+    showDialog(order.receipt_review_note?"Adjuntar nuevo comprobante":"Adjuntar comprobante",`
+      <p>Pedido ${escapeHTML(number)} · ${money(order.total)}</p>
+      <form id="order-receipt-form" data-order="${escapeHTML(number)}" data-revision="${escapeHTML(order.receipt_revision)}" novalidate>
+        <div class="field"><label for="order-receipt-file">Comprobante de SINPE Móvil</label>
+          <input id="order-receipt-file" name="receipt" type="file" accept="image/jpeg,image/png,application/pdf" aria-describedby="order-receipt-help order-receipt-error" required>
+          <p id="order-receipt-help" class="muted">JPG, PNG o PDF de hasta 2 MB. Emily podrá revisarlo desde su panel.</p></div>
+        <p id="order-receipt-error" class="error" role="alert"></p>
+        <p id="order-receipt-progress" role="status"></p>
+        <button type="submit" class="btn btn-lila">Enviar comprobante</button>
+      </form>`);
+  }
+  async function sendOrderReceipt(form){
+    const button=form.querySelector('button[type="submit"]'),input=form.elements.receipt;
+    if(button.disabled)return;
+    const file=input.files[0],error=form.querySelector("#order-receipt-error"),progress=form.querySelector("#order-receipt-progress");
+    const owner=user?.id,{order:number,revision}=form.dataset;
+    error.textContent="";
+    input.removeAttribute("aria-invalid");
+    if(!file||!file.size||!receiptExtensions[file.type]||file.size>receiptMaxSize){
+      error.textContent=!file?"Elegí una imagen o un PDF.":"Elegí un JPG, PNG o PDF de hasta 2 MB.";
+      input.setAttribute("aria-invalid","true");input.focus();
+      return;
+    }
+    button.disabled=true;input.disabled=true;progress.textContent="Enviando comprobante…";
+    try{
+      const {data,error:authError}=await sb.auth.getSession();
+      const current=data?.session;
+      if(authError||!owner||current?.user.id!==owner||!current.access_token)throw Error("Ingresá de nuevo para adjuntar el comprobante.");
+      const body=new FormData();
+      body.append("order",number);
+      body.append("revision",revision);
+      body.append("file",file);
+      const response=await fetch(SUPABASE_URL+"/functions/v1/comprobante-pedido",{
+        method:"POST",headers:{Authorization:"Bearer "+current.access_token},body
+      });
+      const answer=await response.json().catch(()=>({}));
+      if(!response.ok||answer.received!==true)throw Error(answer.error||"No pudimos enviar el comprobante. Intentá de nuevo.");
+      if(familyOrders.owner===owner){
+        const match=familyOrders.rows?.find(order=>order.number===number&&order.receipt_revision===revision);
+        if(match)Object.assign(match,{receipt_received:true,receipt_revision:null,receipt_review_note:null});
+        if(activeTab==="pedidos"&&["#pedidos","#cuenta"].includes(location.hash)){
+          if(form.isConnected)closeDialog();
+          render();
+          const status=main.querySelector(`[data-order-number="${CSS.escape(number)}"] [data-order-receipt-status]`);
+          status?.focus();
+          toast("Comprobante recibido");
+        }
+      }
+    }catch(err){error.textContent=err instanceof TypeError?"No pudimos conectar para enviar el comprobante. Intentá de nuevo.":errorText(err);}
+    finally{button.disabled=false;input.disabled=false;progress.textContent="";}
+  }
   function familyOrdersView(){
     const orders=familyOrders.owner===user?.id?familyOrders:{rows:null,loading:false,error:false};
     const statuses={recibido:"Pedido recibido",confirmado:"Pedido confirmado",pagado:"Pago verificado",entregado:"Entregado",cancelado:"Cancelado"};
     const delivery={clase:"Entrega en clase",gam:"Mensajería GAM",correos:"Correos de Costa Rica"};
-    const cards=(orders.rows||[]).map(order=>`<article class="card">
+    const cards=(orders.rows||[]).map(order=>`<article class="card" data-order-number="${escapeHTML(order.number)}">
       <h3>Pedido ${escapeHTML(order.number)}</h3>
       <p>${titleDate(dateKey(order.created_at),true)} · ${escapeHTML(delivery[order.delivery]||order.delivery)}</p>
-      <p><span class="chip">${escapeHTML(statuses[order.status]||order.status)}</span>
-      ${order.receipt_received&&order.status==="confirmado"?' <span class="chip">Comprobante recibido · Pago por revisar</span>':""}</p>
+      <p><span class="chip">${escapeHTML(statuses[order.status]||order.status)}</span></p>
       <ul>${order.items.map(item=>`<li>${escapeHTML(item.qty)} × ${escapeHTML(item.name)}${item.color?` · ${escapeHTML(item.color)}`:""}${item.size?` · ${escapeHTML(item.size)}`:""}</li>`).join("")}</ul>
       <p><strong>Total ${money(order.total)}</strong></p>
+      ${familyOrderReceipt(order)}
     </article>`).join("");
     return `<div class="actions"><h2>Mis pedidos</h2>
       <button type="button" class="btn btn-outline" data-action="refresh-my-orders" ${orders.loading?"aria-disabled='true'":""}>${orders.loading?"Actualizando…":orders.error?"Reintentar":"Actualizar pedidos"}</button>
@@ -783,6 +846,7 @@
       render();$("#email")?.focus();
       return;
     }
+    if(action==="attach-order-receipt"){showOrderReceipt(id);return}
     if(action==="refresh-my-orders"){
       if(familyOrders.loading)return;
       el.setAttribute("aria-disabled","true");el.textContent="Actualizando…";
@@ -945,6 +1009,7 @@
   });
   document.addEventListener("submit",async e=>{
     const form=e.target;
+    if(form.id==="order-receipt-form"){e.preventDefault();await sendOrderReceipt(form);return}
     if(form.id==="payment-receipt-form"){
       e.preventDefault();await sendReceipt(form,e.submitter);return;
     }
