@@ -154,12 +154,30 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
+create table if not exists public.booking_settings (
+  singleton boolean primary key default true check (singleton),
+  self_service_open boolean not null default false
+);
+
+insert into public.booking_settings (singleton) values (true)
+on conflict (singleton) do nothing;
+
+alter table public.booking_settings enable row level security;
+revoke all on public.booking_settings from public, anon, authenticated;
+grant select on public.booking_settings to anon, authenticated;
+drop policy if exists "ver disponibilidad de reservas" on public.booking_settings;
+create policy "ver disponibilidad de reservas" on public.booking_settings
+  for select to anon, authenticated using (true);
+
 -- Comprueba que la hora pedida existe en el horario y está dentro de la ventana de reservas.
 create or replace function public.check_slot(p_class text, p_starts timestamptz) returns void
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
   local_ts timestamp := p_starts at time zone 'America/Costa_Rica';
 begin
+  if not coalesce((select self_service_open from public.booking_settings where singleton), false) then
+    raise exception 'La agenda está completa. Consultá la disponibilidad con Emily.';
+  end if;
   if p_starts <= now() then
     raise exception 'Esa clase ya empezó. Elegí otro horario.';
   end if;
