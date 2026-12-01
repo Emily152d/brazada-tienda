@@ -72,9 +72,9 @@
     app.innerHTML=tabs+tools+`<div class="req-list">${body}</div>`;
     const qi=document.getElementById("q");qi.oninput=()=>{q=qi.value;const pos=qi.selectionStart;render();const n=document.getElementById("q");n.focus();n.setSelectionRange(pos,pos)};}
   async function load(){const {data:{session}}=await sb.auth.getSession();
-    if(!session){app.innerHTML='<div class="panel" style="max-width:560px"><h2>Solo para la profe</h2><p class="muted">Ingresá con tu cuenta de profe en la página de clases y volvé aquí.</p><a class="btn btn-lila" href="clases.html#ingresar">Ingresar</a></div>';return}
+    if(!session){app.innerHTML='<div class="panel" style="max-width:560px"><h2>Ingresá para continuar</h2><p class="muted">Ingresá con tu cuenta de profesora o soporte en la página de clases.</p><a class="btn btn-lila" href="clases.html#ingresar">Ingresar</a></div>';return}
     const {data:prof}=await sb.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
-    if(!prof||prof.role!=="profe"){app.innerHTML='<div class="panel" style="max-width:560px"><h2>Sin acceso</h2><p class="muted">Esta página es solo para la profe Emily.</p></div>';return}
+    if(!["profe","soporte"].includes(prof?.role)){app.innerHTML='<div class="panel" style="max-width:560px"><h2>Sin acceso</h2><p class="muted">Esta página está disponible para cuentas de profesora y soporte.</p></div>';return}
     const [a,b]=await Promise.all([sb.from("recommendation_requests").select("*").order("created_at",{ascending:false}).limit(300),sb.from("contact_messages").select("*").order("created_at",{ascending:false}).limit(300)]);
     if(a.error||b.error){app.innerHTML='<p class="error">No pudimos cargar los datos. Revisá que la base de datos esté actualizada.</p>';return}
     reqs=a.data;msgs=b.data;render();}

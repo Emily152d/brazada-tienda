@@ -37,9 +37,13 @@ create table if not exists public.profiles (
   email text not null,
   phone text not null default '',
   plan text references public.plans(name) on update cascade,
-  role text not null default 'alumno' check (role in ('alumno', 'profe')),
+  role text not null default 'alumno',
   created_at timestamptz not null default now()
 );
+
+alter table public.profiles
+  drop constraint if exists profiles_role_check,
+  add constraint profiles_role_check check (role in ('alumno', 'profe', 'soporte'));
 
 create table if not exists public.students (
   id uuid primary key default gen_random_uuid(),
@@ -107,9 +111,12 @@ on conflict (name) do nothing;
 
 -- Funciones de apoyo ---------------------------------------------------------
 
+-- Las políticas y funciones existentes usan este nombre para el acceso al panel.
 create or replace function public.is_profe() returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
-  select exists (select 1 from public.profiles where id = auth.uid() and role = 'profe');
+  select exists (
+    select 1 from public.profiles where id = auth.uid() and role in ('profe', 'soporte')
+  );
 $$;
 
 create or replace function public.cr_today() returns date

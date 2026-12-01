@@ -24,7 +24,8 @@ Los productos están en la lista `PRODUCTS` del mismo archivo.
 - Cuentas de alumnos: reservar, cambiar fecha o cancelar hasta 12 horas antes, y ver el próximo pago y el historial.
 - Panel de la profe: agenda del día, alumnos y confirmación de pagos.
 - Datos en Supabase. El esquema, las reglas de seguridad (RLS) y las funciones están en `supabase/schema.sql`; se ejecuta en Supabase > SQL Editor.
-- Para dar acceso de profe: `update public.profiles set role = 'profe' where email = '...';`
+- El panel está disponible para `profe` y `soporte` con los mismos permisos operativos. Los nuevos registros reciben el rol `alumno`, para adultos y responsables.
+- Una persona con acceso al SQL Editor puede asignar el rol a una cuenta registrada con `update public.profiles set role = 'profe' where email = '...';`. Para soporte, usá `'soporte'`.
 
 ## Marca
 
