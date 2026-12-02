@@ -36,6 +36,11 @@
     @media(max-width:480px){.navrow{min-height:62px}.brand{font-size:1.35rem}.grid{gap:9px}.card{padding:14px}.type-swatch{margin:-14px -14px 13px}.form-grid{grid-template-columns:1fr}.booking-card{flex-direction:column}.occurrence{align-items:flex-start;flex-direction:column}.plans{grid-template-columns:1fr 1fr}.plan-card{padding:13px}.section-head{margin-bottom:16px}.scroll-table{overflow:visible;border:0}table{font-size:.72rem}th,td{padding:7px 3px}.copy-row{flex-wrap:wrap}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
   ::placeholder{color:var(--muted);opacity:1}p{text-wrap:pretty}.navlinks a{padding-block:12px}.footer-links a{display:inline-block;padding-block:8px}.panel:has(>.tabs){border:0;background:transparent;padding:0}.due-card h2{margin:0;font-size:1.45rem}.pf-item{border-bottom:1px solid var(--line);padding:10px 0}.pf-item summary{cursor:pointer;padding:8px 0}.pf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}.pf-grid label{display:grid;gap:5px;font-size:.85rem;font-weight:600}.pf-wide{grid-column:1/-1}.product-form input:not([type=checkbox]),.product-form select,.product-form textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);color:var(--ink);font:inherit;font-weight:400}.pf-checks{display:flex;flex-wrap:wrap;gap:18px;margin:14px 0}@media(max-width:600px){.pf-grid{grid-template-columns:1fr}}.pkgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.pkg{position:relative;border-radius:22px;padding:22px;color:#fff;background:#3288CC;overflow:hidden}.pkg-8{background:var(--lila)}.pkg-12{background:#2F41A0}.pkg::after{content:"";position:absolute;inset:auto 0 0;height:22px;opacity:.35;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14'%3E%3Cpath d='M0 7c6-6 18-6 24 0s18 6 24 0' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") repeat-x}.pkg-badge{display:inline-grid;place-items:center;width:54px;height:54px;border-radius:16px;background:var(--rosa);border:4px solid #fff;font:800 1.5rem var(--display)}.pkg h3{font-family:var(--serif);font-style:italic;font-size:1.6rem;margin:12px 0}.pkg ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pkg li{display:flex;justify-content:space-between;gap:10px;background:rgba(255,255,255,.16);border-radius:12px;padding:10px 12px}.pkg strong{font-size:1.1rem}.aquafit{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:center;border-radius:26px;padding:clamp(20px,4vw,40px);background:var(--rosa-soft)}.aquafit h2{margin:10px 0}.aquafit p{color:var(--muted)}.af-list{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:10px}.af-list li{background:var(--surface);color:var(--rosa-ink);border-radius:999px;padding:10px 16px;font-weight:700}.policies{display:grid;gap:10px}.policy{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:4px 18px}.policy summary{cursor:pointer;font-weight:700;padding:12px 0;display:flex;gap:10px;align-items:center}.policy summary span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--lila-soft);color:var(--lila-ink);font-size:.85rem}.policy p{color:var(--muted);margin:0 0 12px}@media(max-width:720px){.pkgs,.aquafit{grid-template-columns:1fr}}.rec-box{display:grid;grid-template-columns:1fr 1.2fr;gap:28px;border:1px solid var(--line);border-radius:26px;background:var(--surface);padding:clamp(18px,4vw,36px);box-shadow:var(--shadow)}.rec-intro h2{margin:10px 0}.rec-intro p{color:var(--muted)}.rec-form{display:grid;gap:12px}.rec-form textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:10px 12px;font:inherit}.rec-row{display:grid;grid-template-columns:1fr 120px;gap:12px}.rec-result:empty{display:none}.rec-card{border-radius:18px;background:var(--lila-soft);padding:16px}.rec-card h3{margin:0 0 4px;font-size:1.2rem}.rec-card .price{font-size:1.4rem;font-weight:700;color:var(--lila-ink);margin:0}.rec-card p{margin:8px 0}.rec-err{color:var(--bad);margin:0}@media(max-width:720px){.rec-box{grid-template-columns:1fr}.rec-row{grid-template-columns:1fr 1fr}}emily-rain.home-note:not([hidden]){display:block}
+  .weekly-slots,.session-students{list-style:none;padding:0}
+  .weekly-slots{display:grid;gap:8px}
+  .weekly-slot{width:100%;justify-content:flex-start;flex-wrap:wrap;gap:4px 10px;text-align:left;border-radius:12px}
+  .weekly-slot span{font-weight:500}
+  .session-students li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:.5rem 0;border-bottom:1px solid var(--line)}
 </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
   <script src="assets/pronostico.js" defer></script>
@@ -234,13 +239,21 @@
   function capitalize(s){return s.charAt(0).toUpperCase()+s.slice(1)}
   function bookingCard(b,past=false){
     const rain=b.status==="por reprogramar";const o=state.occurrences.find(x=>occurrenceKey(x.type,x.starts_at)===occurrenceKey(b.class_type,b.starts_at))||{type:b.class_type,starts_at:b.starts_at,date:occurrenceDate(b),time:occurrenceTime(b),location:classLocation(b.class_type),id:occurrenceKey(b.class_type,b.starts_at)},student=state.students.find(s=>s.id===b.student_id);if(!student)return"";return`<article class="booking-card"><div><h3>${escapeHTML(CLASES[o.type]?.nombre||o.type)} · ${escapeHTML(student.name)}</h3><p>${titleDate(o.date,true)} · ${escapeHTML(o.time)}</p><p>${o.location}${past?(b.status==="asistió"?" · Asistió":b.status==="ausente"?" · No asistió":""):""}</p>${rain?'<p><strong>Por reprogramar por lluvia</strong></p><p>Emily coordinará una nueva fecha.</p>':past?"":poolReminder(o.type)+classForecast(o)}</div>${rain?`<button class="btn btn-outline" data-action="cancel-start" data-id="${b.id}">Cancelar clase</button>`:!past?isLate(o)?`<p>Faltan menos de 12 horas. <a href="${waLink(`Hola Emily, necesito conversar sobre la clase de ${student.name} del ${titleDate(o.date)}.`)}" target="_blank" rel="noopener">Escribile a la profe por WhatsApp.</a></p>`:`<div class="actions">${selfServiceOpen?`<button class="btn btn-outline" data-action="reschedule-start" data-id="${b.id}">Cambiar fecha</button>`:""}<button class="btn btn-outline" data-action="cancel-start" data-id="${b.id}">Cancelar</button></div>`:""}</article>`}
-  function familyOrderReceipt(order){
+  function familyOrderNextStep(order){
+    if(order.status==="recibido")return '<p class="home-note">Esperá a que Emily confirme la disponibilidad antes de pagar.</p>';
+    if(order.status==="pagado"){
+      const delivery=order.delivery==="clase"?"la entrega en clase":"el envío";
+      return `<p class="home-note">Emily coordinará ${delivery} con vos por WhatsApp.</p>`;
+    }
+    if(order.status==="cancelado")return '<p class="home-note">Si tenés dudas sobre la cancelación, <a href="contacto.html">escribile a Emily</a> con tu número de pedido.</p>';
     if(order.status!=="confirmado")return "";
-    if(order.receipt_received)return '<p class="chip" data-order-receipt-status tabindex="-1">Comprobante recibido · Pago por revisar</p>';
-    if(!order.receipt_revision)return "";
-    return `${order.receipt_review_note?`<p class="home-note"><strong>Emily solicitó otro comprobante.</strong> ${escapeHTML(order.receipt_review_note)}</p>`:""}
+    if(order.receipt_received)return '<p class="home-note" data-order-receipt-status tabindex="-1">Recibimos tu comprobante. Emily está revisando el pago.</p>';
+    if(!order.receipt_revision)return '<p class="home-note">Actualizá tus pedidos para ver cómo adjuntar el comprobante.</p>';
+    const note=order.receipt_review_note;
+    return `${note?`<p class="home-note"><strong>Emily solicitó otro comprobante.</strong> ${escapeHTML(note)}</p>`:
+      `<p class="home-note">Pagá por SINPE Móvil al <strong>${escapeHTML(PHONE_DISPLAY)}</strong> (Emily Duncan). Si ya hiciste la transferencia, adjuntá el comprobante.</p>`}
       <button type="button" class="btn btn-outline" data-action="attach-order-receipt" data-id="${escapeHTML(order.number)}">
-        ${order.receipt_review_note?"Adjuntar nuevo comprobante":"Adjuntar comprobante"}
+        ${note?"Adjuntar nuevo comprobante":"Adjuntar comprobante"}
       </button>`;
   }
   function showOrderReceipt(number){
@@ -307,7 +320,7 @@
       <p><span class="chip">${escapeHTML(statuses[order.status]||order.status)}</span></p>
       <ul>${order.items.map(item=>`<li>${escapeHTML(item.qty)} × ${escapeHTML(item.name)}${item.color?` · ${escapeHTML(item.color)}`:""}${item.size?` · ${escapeHTML(item.size)}`:""}</li>`).join("")}</ul>
       <p><strong>Total ${money(order.total)}</strong></p>
-      ${familyOrderReceipt(order)}
+      ${familyOrderNextStep(order)}
     </article>`).join("");
     return `<div class="actions"><h2>Mis pedidos</h2>
       <button type="button" class="btn btn-outline" data-action="refresh-my-orders" ${orders.loading?"aria-disabled='true'":""}>${orders.loading?"Actualizando…":orders.error?"Reintentar":"Actualizar pedidos"}</button>
@@ -480,21 +493,22 @@
   }
   let agendaMode="day";
   function weekStart(day){return addDays(day,-((day.getUTCDay()+6)%7))}
-  async function loadAdminAgenda(){
-    const first=agendaMode==="week"?weekStart(agendaDate):agendaDate;
+  async function readAdminAgenda(day,mode,includeRain=true){
+    const first=mode==="week"?weekStart(day):day;
     const start=localISO(dateKey(first),"00:00");
-    const end=localISO(dateKey(addDays(first,agendaMode==="week"?7:1)),"00:00");
+    const end=localISO(dateKey(addDays(first,mode==="week"?7:1)),"00:00");
     const [bookings,rain]=await Promise.all([
       result(sb.from("bookings").select("*").in("status",["reservada","asistió","ausente"]).gte("starts_at",start).lt("starts_at",end)),
-      result(sb.from("bookings").select("*").eq("status","por reprogramar").order("starts_at"))
+      includeRain?result(sb.from("bookings").select("*").eq("status","por reprogramar").order("starts_at")):[]
     ]);
     const ids=[...new Set([...bookings,...rain].map(b=>b.student_id))];
     const students=ids.length?await result(sb.from("students").select("*").in("id",ids)):[];
     const accounts=[...new Set(students.map(s=>s.account_id).filter(Boolean))];
-    state.adminUsers=accounts.length?await result(sb.from("profiles").select("*").in("id",accounts)):[];
-    state.bookings=bookings;
-    state.rainBookings=rain;
-    state.students=students.map(s=>({...s,accountId:s.account_id,isSelf:s.is_self}));
+    const adminUsers=accounts.length?await result(sb.from("profiles").select("*").in("id",accounts)):[];
+    return {adminUsers,bookings,rainBookings:rain,students:students.map(s=>({...s,accountId:s.account_id,isSelf:s.is_self}))};
+  }
+  async function loadAdminAgenda(){
+    Object.assign(state,await readAdminAgenda(agendaDate,agendaMode));
   }
   function rainPanel(){
     const pending=new Map();
@@ -566,7 +580,7 @@
       const groups=days.get(occurrenceDate(booking));
       if(!groups)continue;
       const key=occurrenceKey(booking.class_type,booking.starts_at);
-      if(!groups.has(key))groups.set(key,{time:booking.starts_at,type:booking.class_type,count:0});
+      if(!groups.has(key))groups.set(key,{time:booking.starts_at,type:booking.class_type,bookingId:booking.id,count:0});
       groups.get(key).count++;
     }
     const count=[...days.values()].reduce((sum,day)=>sum+day.size,0);
@@ -576,8 +590,11 @@
         const rows=[...groups.values()].sort((a,b)=>dateFromISO(a.time)-dateFromISO(b.time));
         return `<section class="card weekly-day" aria-labelledby="weekly-${key}">
           <h3 id="weekly-${key}">${titleDate(key)}${key===today?' <span class="muted">· Hoy</span>':""}</h3>
-          ${rows.length?`<ul>${rows.map(row=>`<li><strong>${escapeHTML(occurrenceTime({starts_at:row.time}))}</strong>
-            <span>${escapeHTML(CLASES[row.type]?.nombre||row.type)} · ${row.count} ${row.count===1?"persona":"personas"}</span></li>`).join("")}</ul>`:'<p class="muted">Sin clases programadas</p>'}
+          ${rows.length?`<ul class="weekly-slots" role="list">${rows.map(row=>`<li>
+            <button class="btn btn-outline weekly-slot" type="button" data-action="agenda-open-session" data-id="${escapeHTML(row.bookingId)}" aria-describedby="weekly-${key}">
+              <strong>${escapeHTML(occurrenceTime({starts_at:row.time}))}</strong>
+              <span>${escapeHTML(CLASES[row.type]?.nombre||row.type)} · ${row.count} ${row.count===1?"persona":"personas"}</span>
+            </button></li>`).join("")}</ul>`:'<p class="muted">Sin clases programadas</p>'}
           <button class="btn btn-outline" data-action="agenda-open-day" data-day="${key}" aria-label="Ver día ${escapeHTML(titleDate(key))}">Ver día</button>
         </section>`;
       }).join("")}</div>`;
@@ -773,13 +790,46 @@
       <p class="error" role="alert"></p><button class="btn btn-lila" type="submit">Guardar nueva fecha</button>
     </form>`);
   }
-  function moveClassDialog(id){
+  function showWeeklySession(id){
+    if(agendaMode!=="week"||!hasPanelAccess(currentUser()))return;
+    const booking=state.bookings.find(b=>b.id===id);
+    if(!booking){closeDialog();toast("No encontramos la clase. Actualizá la agenda.");return}
+    const group=allBookings({type:booking.class_type,starts_at:booking.starts_at});
+    const statuses={reservada:"Reserva activa","asistió":"Asistió",ausente:"Ausente"};
+    const reserved=dateFromISO(booking.starts_at)>new Date()?group.find(b=>b.status==="reservada"):null;
+    const day=occurrenceDate(booking);
+    if(!dialog.open){
+      dialog.addEventListener("close",()=>{
+        (main.querySelector(`[data-action="agenda-open-session"][data-id="${CSS.escape(id)}"]`)||$("#agenda-heading"))?.focus();
+      },{once:true});
+    }
+    const name=CLASES[booking.class_type]?.nombre||booking.class_type;
+    showDialog(name,`
+      <p><strong>${titleDate(day,true)} · ${escapeHTML(occurrenceTime(booking))}</strong></p>
+      <p>${escapeHTML(classLocation(booking.class_type))}</p>
+      <h3>Alumnos agendados</h3>
+      <ul class="session-students" role="list">${group.map(item=>{
+        const student=state.students.find(record=>record.id===item.student_id);
+        return `<li><span>${escapeHTML(student?.name||"Alumno sin ficha")}</span><span class="chip">${escapeHTML(statuses[item.status]||item.status)}</span></li>`;
+      }).join("")}</ul>
+      <div class="actions">
+        ${reserved?`<button class="btn btn-lila" type="button" data-action="move-class" data-id="${escapeHTML(reserved.id)}" data-week-booking="${escapeHTML(id)}">Mover clase</button>`:""}
+        <button class="btn btn-outline" type="button" data-action="dialog-close">Volver a la semana</button>
+      </div>`);
+    focusDialogTitle();
+  }
+  function focusDialogTitle(){
+    const heading=$("#dialogTitle");
+    heading.tabIndex=-1;
+    heading.focus();
+  }
+  function moveClassDialog(id,weekBooking=""){
     const booking=state.bookings.find(b=>b.id===id&&b.status==="reservada");
     if(!booking)return;
     const group=allBookings({type:booking.class_type,starts_at:booking.starts_at}).filter(b=>b.status==="reservada");
     const names=group.map(b=>state.students.find(student=>student.id===b.student_id)?.name).filter(Boolean);
     const local=crDate(dateFromISO(booking.starts_at));
-    showDialog("Mover clase",`<form id="move-class-form" data-booking="${escapeHTML(id)}" data-original="${escapeHTML(booking.starts_at)}">
+    showDialog("Mover clase",`<form id="move-class-form" data-booking="${escapeHTML(id)}" data-original="${escapeHTML(booking.starts_at)}" data-week-booking="${escapeHTML(weekBooking)}">
       <p><strong>${escapeHTML(CLASES[booking.class_type]?.nombre||booking.class_type)}</strong></p>
       <p>Horario actual · ${titleDate(occurrenceDate(booking),true)} · ${escapeHTML(occurrenceTime(booking))}</p>
       <p class="muted">${group.length===1?"Se moverá la reserva":"Se moverán juntas las reservas del grupo"}${names.length?` · ${escapeHTML(names.join(", "))}`:""}.</p>
@@ -789,10 +839,11 @@
       </div>
       <p class="error" role="alert"></p>
       <div class="actions"><button class="btn btn-lila" type="submit">Guardar cambio</button>
-        <button class="btn btn-outline" type="button" data-action="dialog-close">Volver</button></div>
+        <button class="btn btn-outline" type="button" ${weekBooking?`data-action="agenda-open-session" data-id="${escapeHTML(weekBooking)}"`:'data-action="dialog-close"'}>Volver</button></div>
     </form>`);
+    if(weekBooking)focusDialogTitle();
   }
-  function moveNotice(original,nextStart,groupIds){
+  function moveNotice(original,nextStart,groupIds,agenda,fromWeek){
     const next={starts_at:nextStart};
     const previousSchedule=titleDate(occurrenceDate(original),true)+" a las "+occurrenceTime(original);
     const newSchedule=titleDate(occurrenceDate(next),true)+" a las "+occurrenceTime(next);
@@ -806,10 +857,10 @@
       "Si tenés alguna duda, escribime por acá."
     ].join("\n");
     const recipients=new Map();
-    for(const booking of state.bookings){
+    for(const booking of agenda.bookings){
       if(!groupIds.has(booking.id)||booking.status!=="reservada"||Date.parse(booking.starts_at)!==Date.parse(nextStart))continue;
-      const student=state.students.find(s=>s.id===booking.student_id);
-      const owner=state.adminUsers.find(u=>u.id===student?.account_id);
+      const student=agenda.students.find(s=>s.id===booking.student_id);
+      const owner=agenda.adminUsers.find(u=>u.id===student?.account_id);
       const phone=waPhone(owner?.phone);
       if(/^506[0-9]{8}$/.test(phone)&&!recipients.has(phone))recipients.set(phone,owner.name||phone);
     }
@@ -822,12 +873,11 @@
       ${links?`<div class="actions">${links}</div>`:""}
       <div class="actions">
         <button class="btn btn-outline" type="button" data-action="copy" data-copy="${escapeHTML(message)}">Copiar mensaje</button>
-        <button class="btn btn-lila" type="button" data-action="dialog-close">Listo</button>
+        <button class="btn btn-lila" type="button" data-action="dialog-close">${fromWeek?"Volver a la semana":"Listo"}</button>
       </div>
       <p role="status" data-copy-status></p>`);
-    $("#dialogTitle").setAttribute("tabindex","-1");
-    $("#dialogTitle").focus();
-    dialog.addEventListener("close",()=>$("#agenda-heading")?.focus(),{once:true});
+    focusDialogTitle();
+    if(!fromWeek)dialog.addEventListener("close",()=>$("#agenda-heading")?.focus(),{once:true});
   }
   async function handleAction(e){const el=e.target.closest("[data-action]");if(!el)return;const{action,id}=el.dataset;try{if(action==="retry"){await loadCatalog();return}if(action==="choose-type"||action==="type-filter"){selectedType=el.dataset.type;selectedOccurrence=null;if(action==="type-filter"){render();main.querySelector(`[data-action="type-filter"][data-type="${CSS.escape(selectedType)}"]`)?.focus()}}if(action==="pick-occurrence"){if(!currentUser()){selectedOccurrence=id;authReturn="#reservar";activeTab="login";location.hash="#ingresar"}else selectedOccurrence=id;render()}if(action==="auth-return-booking"){authReturn="#reservar";activeTab="login"}if(action==="confirm-book")await doBooking(el);if(action==="auth-tab"){
       const email=$("#authForm")?.elements.email?.value;
@@ -884,6 +934,7 @@
       else toast(message);
     }if(action==="remove-student")confirmInPage("Quitar alumno","¿Querés quitar este alumno de tu cuenta?","remove-confirm",id);if(action==="remove-confirm"){await API.removeStudent(id);closeDialog();render();toast("Alumno eliminado")}if(action==="open-schedule"){await scheduleDialog();return}if(action==="agenda-shift")await setAgendaDate(addDays(agendaDate,Number(el.dataset.delta)*(agendaMode==="week"?7:1)),el);
     if(action==="agenda-mode"&&el.dataset.mode!==agendaMode)await setAgendaDate(agendaDate,el,el.dataset.mode);
+    if(action==="agenda-open-session"){showWeeklySession(id);return}
     if(action==="agenda-open-day")await setAgendaDate(fromKey(el.dataset.day),el,"day");
     if(action==="agenda-today")await setAgendaDate(crNow(),el);
     if(action==="agenda-refresh")await setAgendaDate(agendaDate,el);
@@ -915,7 +966,7 @@
     if(action==="link-roster"){
       const student=state.students.find(s=>s.id===id&&!s.account_id);
       if(student){busy(el,true);try{await openRosterLink(student)}finally{busy(el,false)}}
-    }if(action==="admin-cancel-start")confirmInPage("Cancelar reserva","¿Querés cancelar la reserva de este alumno?","admin-cancel-confirm",id);if(action==="admin-cancel-confirm"){await API.adminCancelBooking(id);closeDialog();render();toast("Reserva cancelada")}if(action==="rain-start")confirmInPage("Suspender por lluvia","Las reservas de este grupo pasarán a la lista de clases por reprogramar. ¿Querés continuar?","rain-confirm",id);if(action==="rain-confirm"){busy(el,true);try{await result(sb.rpc("admin_rain_reschedule",{p_booking:id}));closeDialog();await loadAdminAgenda();render();toast("Clase por reprogramar")}finally{busy(el,false)}}if(action==="rain-open")rainDialog(id);if(action==="move-class")moveClassDialog(id);if(action==="mark-attendance"){await API.markAttendance(id,el.dataset.status);render();toast(el.dataset.status==="reservada"?"Asistencia borrada":"Asistencia guardada")}if(action==="confirm-payment-start"){
+    }if(action==="admin-cancel-start")confirmInPage("Cancelar reserva","¿Querés cancelar la reserva de este alumno?","admin-cancel-confirm",id);if(action==="admin-cancel-confirm"){await API.adminCancelBooking(id);closeDialog();render();toast("Reserva cancelada")}if(action==="rain-start")confirmInPage("Suspender por lluvia","Las reservas de este grupo pasarán a la lista de clases por reprogramar. ¿Querés continuar?","rain-confirm",id);if(action==="rain-confirm"){busy(el,true);try{await result(sb.rpc("admin_rain_reschedule",{p_booking:id}));closeDialog();await loadAdminAgenda();render();toast("Clase por reprogramar")}finally{busy(el,false)}}if(action==="rain-open")rainDialog(id);if(action==="move-class")moveClassDialog(id,el.dataset.weekBooking);if(action==="mark-attendance"){await API.markAttendance(id,el.dataset.status);render();toast(el.dataset.status==="reservada"?"Asistencia borrada":"Asistencia guardada")}if(action==="confirm-payment-start"){
       const payment=state.adminPayments.find(p=>p.id===id);
       if(payment)confirmInPage("Confirmar pago",`¿Verificaste el depósito de ${money(payment.amount)} en tu banco? Referencia del cobro: ${paymentReference(payment)}.`,"confirm-payment",id);
     }
@@ -1078,7 +1129,8 @@
     if(button.disabled)return;
     if(error)error.textContent="";
     busy(button,true);
-    let movedClass;
+    let movedClass,noticeAgenda=state;
+    const fromWeek=moving&&Boolean(form.dataset.weekBooking);
     try{
       if(moving||fromRain){
         const params={p_booking:form.dataset.booking,p_starts:localISO(data.get("date"),data.get("time"))};
@@ -1092,8 +1144,15 @@
           movedClass={original,nextStart:params.p_starts,groupIds};
         }
         await result(sb.rpc(moving?"admin_move_class":"admin_rain_reschedule",params));
-        agendaDate=fromKey(data.get("date"));
-        await loadAdminAgenda();
+        const day=fromKey(data.get("date"));
+        if(fromWeek&&dateKey(weekStart(day))!==dateKey(weekStart(agendaDate))){
+          const [week,destination]=await Promise.all([readAdminAgenda(agendaDate,"week"),readAdminAgenda(day,"day",false)]);
+          Object.assign(state,week);
+          noticeAgenda=destination;
+        }else{
+          if(!fromWeek)agendaDate=day;
+          await loadAdminAgenda();
+        }
         if(fromRain){
           closeDialog();
           toast("Clase reprogramada");
@@ -1116,7 +1175,7 @@
         toast("Paquete guardado");
       }
       render();
-      if(movedClass)moveNotice(movedClass.original,movedClass.nextStart,movedClass.groupIds);
+      if(movedClass)moveNotice(movedClass.original,movedClass.nextStart,movedClass.groupIds,noticeAgenda,fromWeek);
       if(fromRain)$("#agenda-heading")?.focus();
     }catch(err){
       if(error)error.textContent=errorText(err);
