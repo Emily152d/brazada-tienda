@@ -71,7 +71,7 @@
   const $=s=>document.querySelector(s),main=$("#main"),dialog=$("#dialog"),dialogBody=$("#dialogBody");
   function classLocation(type){return type==="privada"?"A domicilio":UBICACION}
   function poolReminder(type){
-    return classLocation(type)===UBICACION?'<p class="home-note">Reservá la piscina del condominio para la hora de tu clase.</p>':"";
+    return classLocation(type)===UBICACION?'<p class="home-note">Reservá la piscina para la hora de tu clase. La app del condominio permite una reserva por día.</p>':"";
   }
   function classForecast(occurrence){
     return classLocation(occurrence.type)===UBICACION
@@ -237,8 +237,63 @@
       <select id="payment-selector">${outstanding.map(p=>`<option value="${escapeHTML(p.id)}" ${p.id===due.id?"selected":""}>${escapeHTML(p.period)} · ${money(p.amount)} · ${escapeHTML(p.status)}</option>`).join("")}</select></div>`:""}
       <article class="due-card"><h2>Mensualidad de ${escapeHTML(due.period)}</h2><p><strong>${escapeHTML(currentUser().plan||"Plan")} · ${money(due.amount)}</strong></p><p>Vence el ${titleDate(due.dueDate)} · <span class="status ${remaining<0?"status-vencido":"status-pendiente"}">${dueText}</span></p><div class="sinpe-box"><strong>SINPE Móvil</strong><div class="copy-row"><span>Número: ${PHONE_DISPLAY}</span><button class="copy-btn" data-action="copy" data-copy="${PHONE_DISPLAY}">Copiar número</button></div><div class="copy-row"><span>Nombre: Emily Duncan</span><button class="copy-btn" data-action="copy" data-copy="Emily Duncan">Copiar nombre</button></div><div class="copy-row"><span>Monto: ${money(due.amount)}</span><button class="copy-btn" data-action="copy" data-copy="${due.amount}">Copiar monto</button></div></div><div class="copy-row"><span>Referencia: ${escapeHTML(reference)}</span><button class="copy-btn" data-action="copy" data-copy="${escapeHTML(reference)}">Copiar referencia</button></div><p class="muted">Agregá la referencia en el detalle de la transferencia si tu banco lo permite.</p>${receiptControls(due,message)}</article>`+history}
   function capitalize(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+  function needsPoolConfirmation(booking){
+    return booking.status==="reservada"&&classLocation(booking.class_type)===UBICACION
+      &&dateFromISO(booking.starts_at)>new Date();
+  }
+  function poolStatus(booking){
+    if(!needsPoolConfirmation(booking))return "";
+    return `<span class="chip">${booking.pool_confirmed_at?"Piscina confirmada":"Piscina sin confirmar"}</span>`;
+  }
+  function poolConfirmationControl(booking){
+    if(!needsPoolConfirmation(booking))return "";
+    const confirmed=Boolean(booking.pool_confirmed_at);
+    return `${confirmed?`<p>${poolStatus(booking)}</p>`:poolReminder(booking.class_type)}
+      <button class="btn btn-outline" type="button" data-action="pool-start" data-id="${escapeHTML(booking.id)}">
+        ${confirmed?"Quitar confirmación de piscina":"Confirmar reserva de piscina"}
+      </button>`;
+  }
+  function poolConfirmationDialog(id){
+    const booking=state.bookings.find(b=>b.id===id);
+    if(!booking||!needsPoolConfirmation(booking)){toast("Actualizá Mis clases para ver el horario vigente.");return}
+    const removing=Boolean(booking.pool_confirmed_at);
+    showDialog(removing?"Quitar confirmación de piscina":"Confirmar reserva de piscina",`
+      <p><strong>${titleDate(occurrenceDate(booking),true)} · ${escapeHTML(occurrenceTime(booking))}</strong></p>
+      <p>${removing?"Si necesitás liberar ese horario, cancelá o cambiá la reserva en la app del condominio."
+        :"Confirmá después de reservar este horario en la app del condominio. Solo se puede confirmar un horario de piscina por día."}</p>
+      <form id="pool-confirmation-form" data-booking="${escapeHTML(id)}" data-starts="${escapeHTML(booking.starts_at)}" data-confirmed="${!removing}">
+        <p class="error" role="alert"></p>
+        <div class="actions">
+          <button type="submit" class="btn btn-lila">${removing?"Quitar confirmación":"Ya reservé la piscina"}</button>
+          <button type="button" class="btn btn-outline" data-action="dialog-close">Volver</button>
+        </div>
+      </form>`);
+    focusDialogTitle();
+  }
+  async function savePoolConfirmation(form){
+    const {booking:id,starts,confirmed}=form.dataset;
+    const button=form.querySelector('button[type="submit"]'),error=form.querySelector(".error");
+    if(button.disabled)return;
+    error.textContent="";
+    busy(button,true);
+    const owner=user?.id;
+    try{
+      const timestamp=await result(sb.rpc("set_pool_reservation_confirmation",{
+        p_booking:id,p_starts:starts,p_confirmed:confirmed==="true"
+      }));
+      if(user?.id!==owner)return;
+      for(const booking of state.bookings){
+        if(needsPoolConfirmation(booking)&&Date.parse(booking.starts_at)===Date.parse(starts))booking.pool_confirmed_at=timestamp;
+      }
+      if(form.isConnected&&dialog.open)closeDialog();
+      render();
+      main.querySelector(`[data-action="pool-start"][data-id="${CSS.escape(id)}"]`)?.focus();
+      toast(timestamp?"Reserva de piscina confirmada":"Confirmación de piscina retirada");
+    }catch(err){error.textContent=errorText(err);}
+    finally{busy(button,false);}
+  }
   function bookingCard(b,past=false){
-    const rain=b.status==="por reprogramar";const o=state.occurrences.find(x=>occurrenceKey(x.type,x.starts_at)===occurrenceKey(b.class_type,b.starts_at))||{type:b.class_type,starts_at:b.starts_at,date:occurrenceDate(b),time:occurrenceTime(b),location:classLocation(b.class_type),id:occurrenceKey(b.class_type,b.starts_at)},student=state.students.find(s=>s.id===b.student_id);if(!student)return"";return`<article class="booking-card"><div><h3>${escapeHTML(CLASES[o.type]?.nombre||o.type)} · ${escapeHTML(student.name)}</h3><p>${titleDate(o.date,true)} · ${escapeHTML(o.time)}</p><p>${o.location}${past?(b.status==="asistió"?" · Asistió":b.status==="ausente"?" · No asistió":""):""}</p>${rain?'<p><strong>Por reprogramar por lluvia</strong></p><p>Emily coordinará una nueva fecha.</p>':past?"":poolReminder(o.type)+classForecast(o)}</div>${rain?`<button class="btn btn-outline" data-action="cancel-start" data-id="${b.id}">Cancelar clase</button>`:!past?isLate(o)?`<p>Faltan menos de 12 horas. <a href="${waLink(`Hola Emily, necesito conversar sobre la clase de ${student.name} del ${titleDate(o.date)}.`)}" target="_blank" rel="noopener">Escribile a la profe por WhatsApp.</a></p>`:`<div class="actions">${selfServiceOpen?`<button class="btn btn-outline" data-action="reschedule-start" data-id="${b.id}">Cambiar fecha</button>`:""}<button class="btn btn-outline" data-action="cancel-start" data-id="${b.id}">Cancelar</button></div>`:""}</article>`}
+    const rain=b.status==="por reprogramar";const o=state.occurrences.find(x=>occurrenceKey(x.type,x.starts_at)===occurrenceKey(b.class_type,b.starts_at))||{type:b.class_type,starts_at:b.starts_at,date:occurrenceDate(b),time:occurrenceTime(b),location:classLocation(b.class_type),id:occurrenceKey(b.class_type,b.starts_at)},student=state.students.find(s=>s.id===b.student_id);if(!student)return"";return`<article class="booking-card"><div><h3>${escapeHTML(CLASES[o.type]?.nombre||o.type)} · ${escapeHTML(student.name)}</h3><p>${titleDate(o.date,true)} · ${escapeHTML(o.time)}</p><p>${o.location}${past?(b.status==="asistió"?" · Asistió":b.status==="ausente"?" · No asistió":""):""}</p>${rain?'<p><strong>Por reprogramar por lluvia</strong></p><p>Emily coordinará una nueva fecha.</p>':past?"":poolConfirmationControl(b)+classForecast(o)}</div>${rain?`<button class="btn btn-outline" data-action="cancel-start" data-id="${b.id}">Cancelar clase</button>`:!past?isLate(o)?`<p>Faltan menos de 12 horas. <a href="${waLink(`Hola Emily, necesito conversar sobre la clase de ${student.name} del ${titleDate(o.date)}.`)}" target="_blank" rel="noopener">Escribile a la profe por WhatsApp.</a></p>`:`<div class="actions">${selfServiceOpen?`<button class="btn btn-outline" data-action="reschedule-start" data-id="${b.id}">Cambiar fecha</button>`:""}<button class="btn btn-outline" data-action="cancel-start" data-id="${b.id}">Cancelar</button></div>`:""}</article>`}
   function familyOrderNextStep(order){
     if(order.status==="recibido")return '<p class="home-note">Esperá a que Emily confirme la disponibilidad antes de pagar.</p>';
     if(order.status==="pagado"){
@@ -580,8 +635,10 @@
       const groups=days.get(occurrenceDate(booking));
       if(!groups)continue;
       const key=occurrenceKey(booking.class_type,booking.starts_at);
-      if(!groups.has(key))groups.set(key,{time:booking.starts_at,type:booking.class_type,bookingId:booking.id,count:0});
-      groups.get(key).count++;
+      if(!groups.has(key))groups.set(key,{time:booking.starts_at,type:booking.class_type,bookingId:booking.id,count:0,poolPending:0});
+      const row=groups.get(key);
+      row.count++;
+      if(needsPoolConfirmation(booking)&&!booking.pool_confirmed_at)row.poolPending++;
     }
     const count=[...days.values()].reduce((sum,day)=>sum+day.size,0);
     const today=dateKey(crNow());
@@ -594,6 +651,7 @@
             <button class="btn btn-outline weekly-slot" type="button" data-action="agenda-open-session" data-id="${escapeHTML(row.bookingId)}" aria-describedby="weekly-${key}">
               <strong>${escapeHTML(occurrenceTime({starts_at:row.time}))}</strong>
               <span>${escapeHTML(CLASES[row.type]?.nombre||row.type)} · ${row.count} ${row.count===1?"persona":"personas"}</span>
+              ${row.poolPending?`<span class="chip">Piscina sin confirmar (${row.poolPending})</span>`:""}
             </button></li>`).join("")}</ul>`:'<p class="muted">Sin clases programadas</p>'}
           <button class="btn btn-outline" data-action="agenda-open-day" data-day="${key}" aria-label="Ver día ${escapeHTML(titleDate(key))}">Ver día</button>
         </section>`;
@@ -621,7 +679,7 @@
   function panelView(tab="agenda"){const agenda=tab==="agenda"?agendaOccurrences():[];const users=state.adminUsers.filter(x=>x.role==="alumno"),payments=state.adminPayments,month=crNow().getUTCMonth()+1,year=crNow().getUTCFullYear(),mp=payments.filter(p=>p.month===month&&p.year===year),collected=mp.filter(p=>p.status==="pagado").reduce((n,p)=>n+p.amount,0),pending=mp.filter(p=>p.status==="pendiente"||p.status==="en revisión").reduce((n,p)=>n+p.amount,0),overdue=mp.filter(p=>p.status==="vencido").reduce((n,p)=>n+p.amount,0);return`<section class="hero"><div><h1>${currentUser()?.role==="soporte"?"Panel de soporte":"Tu espacio de trabajo"}</h1><p class="hero-copy">Agenda, alumnos, pagos y productos de la tienda.</p><p><a class="btn btn-agua" href="solicitudes.html">Ver solicitudes, mensajes y pedidos</a></p></div></section><section class="content-section"><div class="panel"><div class="tabs" role="tablist" aria-label="Secciones"><button role="tab" data-action="panel-tab" data-tab="agenda" aria-selected="${tab==="agenda"}">Agenda</button><button role="tab" data-action="panel-tab" data-tab="alumnos" aria-selected="${tab==="alumnos"}">Alumnos</button><button role="tab" data-action="panel-tab" data-tab="pagos" aria-selected="${tab==="pagos"}">Pagos</button><button role="tab" data-action="panel-tab" data-tab="productos" aria-selected="${tab==="productos"}">Productos</button></div>${tab==="agenda"?`${rainPanel()}${agendaNavigation()}${agendaMode==="week"?weeklyAgenda():`<div class="list">${agenda.map(o=>{const list=allBookings(o),reserved=list.find(b=>b.status==="reservada");return`<article class="card"><h3>${escapeHTML(o.time)} · ${escapeHTML(CLASES[o.type].nombre)}</h3><p>${list.length} ${list.length===1?"persona":"personas"} · ${classLocation(o.type)}</p>${classForecast(o)}${reserved?`<div class="actions">
       ${dateFromISO(reserved.starts_at)>new Date()?`<button class="btn btn-outline" type="button" data-action="move-class" data-id="${escapeHTML(reserved.id)}">Mover clase</button>`:""}
       <button class="copy-btn" type="button" data-action="rain-start" data-id="${escapeHTML(reserved.id)}">Suspender por lluvia</button>
-    </div>`:""}${list.map(b=>{const s=state.students.find(x=>x.id===b.student_id),owner=state.adminUsers.find(x=>x.id===s?.account_id);return s?`<div class="student-line"><span><strong>${escapeHTML(s.name)}</strong>${s.age?` · ${escapeHTML(s.age)}`:""}<br><span class="muted">${owner?escapeHTML(owner.name):"Sin cuenta vinculada"}${owner?.phone?` · <a href="https://wa.me/${waPhone(owner.phone)}" target="_blank" rel="noopener">${escapeHTML(owner.phone)}</a>`:""}</span></span>${attendanceControls(b,o)}</div>`:""}).join("")||'<p class="muted">Sin reservas.</p>'}</article>`}).join("")||'<p class="empty">No hay clases en esta fecha.</p>'}</div>`}`:tab==="productos"?productsAdminView():tab==="alumnos"?`${rosterPanel()}<div class="scroll-table"><table><thead><tr><th>Titular</th><th>Alumnos</th><th>Paquete</th><th>Próximo pago</th><th>Teléfono</th></tr></thead><tbody>${users.map(u=>{const ss=state.students.filter(s=>s.account_id===u.id),up=state.adminPayments.filter(x=>x.account_id===u.id&&x.status!=="pagado").sort((a,b)=>a.dueDate.localeCompare(b.dueDate)),p=up.find(x=>x.status==="vencido")||up[0]||{status:"al día"};return`<tr><td>${escapeHTML(u.name)}<br><span class="muted">${escapeHTML(u.email)}</span></td><td>${ss.map(s=>escapeHTML(s.name)).join(", ")||"—"}</td><td>${enrollmentForm(u)}</td><td><span class="status status-${escapeHTML((p?.status||"pendiente").replace(/\s+/g,"-"))}">${escapeHTML(capitalize(p?.status||"pendiente"))}</span></td><td><a href="https://wa.me/${waPhone(u.phone)}" target="_blank" rel="noopener">${escapeHTML(u.phone||"")}</a></td></tr>`}).join("")}</tbody></table></div>`:`<div class="chips"><span class="chip">Cobrado este mes: ${money(collected)}</span><span class="chip">Pendiente: ${money(pending)}</span><span class="chip">Vencido: ${money(overdue)}</span></div><h2 style="margin-top:24px">Pagos por revisar</h2><div class="list">${payments.filter(p=>p.status==="en revisión"||p.status==="vencido"||p.status==="pendiente"&&p.receipt_review_note).sort((a,b)=>(a.status==="en revisión"?0:1)-(b.status==="en revisión"?0:1)).map(p=>{const owner=state.adminUsers.find(u=>u.id===p.account_id);return`<article class="booking-card"><div><h3>${escapeHTML(owner?.name||"Cuenta")} · ${escapeHTML(p.period)}</h3><p>${money(p.amount)} · vence ${titleDate(p.dueDate)}</p><span class="status status-${escapeHTML(p.status.replace(/\s+/g,"-"))}">${escapeHTML(capitalize(p.status))}</span><p>Referencia: ${escapeHTML(paymentReference(p))}</p>${paymentReviewNote(p)}</div>${adminPaymentActions(p)}</article>`}).join("")||'<p class="empty">No hay pagos vencidos ni en revisión.</p>'}</div>`}</div></section>`}
+    </div>`:""}${list.map(b=>{const s=state.students.find(x=>x.id===b.student_id),owner=state.adminUsers.find(x=>x.id===s?.account_id);return s?`<div class="student-line"><span><strong>${escapeHTML(s.name)}</strong>${s.age?` · ${escapeHTML(s.age)}`:""} ${poolStatus(b)}<br><span class="muted">${owner?escapeHTML(owner.name):"Sin cuenta vinculada"}${owner?.phone?` · <a href="https://wa.me/${waPhone(owner.phone)}" target="_blank" rel="noopener">${escapeHTML(owner.phone)}</a>`:""}</span></span>${attendanceControls(b,o)}</div>`:""}).join("")||'<p class="muted">Sin reservas.</p>'}</article>`}).join("")||'<p class="empty">No hay clases en esta fecha.</p>'}</div>`}`:tab==="productos"?productsAdminView():tab==="alumnos"?`${rosterPanel()}<div class="scroll-table"><table><thead><tr><th>Titular</th><th>Alumnos</th><th>Paquete</th><th>Próximo pago</th><th>Teléfono</th></tr></thead><tbody>${users.map(u=>{const ss=state.students.filter(s=>s.account_id===u.id),up=state.adminPayments.filter(x=>x.account_id===u.id&&x.status!=="pagado").sort((a,b)=>a.dueDate.localeCompare(b.dueDate)),p=up.find(x=>x.status==="vencido")||up[0]||{status:"al día"};return`<tr><td>${escapeHTML(u.name)}<br><span class="muted">${escapeHTML(u.email)}</span></td><td>${ss.map(s=>escapeHTML(s.name)).join(", ")||"—"}</td><td>${enrollmentForm(u)}</td><td><span class="status status-${escapeHTML((p?.status||"pendiente").replace(/\s+/g,"-"))}">${escapeHTML(capitalize(p?.status||"pendiente"))}</span></td><td><a href="https://wa.me/${waPhone(u.phone)}" target="_blank" rel="noopener">${escapeHTML(u.phone||"")}</a></td></tr>`}).join("")}</tbody></table></div>`:`<div class="chips"><span class="chip">Cobrado este mes: ${money(collected)}</span><span class="chip">Pendiente: ${money(pending)}</span><span class="chip">Vencido: ${money(overdue)}</span></div><h2 style="margin-top:24px">Pagos por revisar</h2><div class="list">${payments.filter(p=>p.status==="en revisión"||p.status==="vencido"||p.status==="pendiente"&&p.receipt_review_note).sort((a,b)=>(a.status==="en revisión"?0:1)-(b.status==="en revisión"?0:1)).map(p=>{const owner=state.adminUsers.find(u=>u.id===p.account_id);return`<article class="booking-card"><div><h3>${escapeHTML(owner?.name||"Cuenta")} · ${escapeHTML(p.period)}</h3><p>${money(p.amount)} · vence ${titleDate(p.dueDate)}</p><span class="status status-${escapeHTML(p.status.replace(/\s+/g,"-"))}">${escapeHTML(capitalize(p.status))}</span><p>Referencia: ${escapeHTML(paymentReference(p))}</p>${paymentReviewNote(p)}</div>${adminPaymentActions(p)}</article>`}).join("")||'<p class="empty">No hay pagos vencidos ni en revisión.</p>'}</div>`}</div></section>`}
   function render(){accountLinkUpdate();
     if(recoveryMode){
       if(!main.querySelector("#recoveryForm"))main.innerHTML=authView();
@@ -810,7 +868,7 @@
       <h3>Alumnos agendados</h3>
       <ul class="session-students" role="list">${group.map(item=>{
         const student=state.students.find(record=>record.id===item.student_id);
-        return `<li><span>${escapeHTML(student?.name||"Alumno sin ficha")}</span><span class="chip">${escapeHTML(statuses[item.status]||item.status)}</span></li>`;
+        return `<li><span>${escapeHTML(student?.name||"Alumno sin ficha")}</span><span><span class="chip">${escapeHTML(statuses[item.status]||item.status)}</span> ${poolStatus(item)}</span></li>`;
       }).join("")}</ul>
       <div class="actions">
         ${reserved?`<button class="btn btn-lila" type="button" data-action="move-class" data-id="${escapeHTML(reserved.id)}" data-week-booking="${escapeHTML(id)}">Mover clase</button>`:""}
@@ -853,7 +911,7 @@
       "Horario anterior: "+previousSchedule,
       "Nuevo horario: "+newSchedule,
       "Lugar: "+place,
-      ...(place===UBICACION?["Reservá la piscina del condominio para la nueva hora."]:[]),
+      ...(place===UBICACION?["Reservá la piscina del condominio para la nueva hora. Si ya habías reservado, revisá y cambiá esa reserva en la app del condominio."]:[]),
       "Si tenés alguna duda, escribime por acá."
     ].join("\n");
     const recipients=new Map();
@@ -884,7 +942,9 @@
       activeTab=el.dataset.tab;render();
       if(email)$("#authForm").elements.email.value=email;
       $("#class-tab-"+activeTab)?.focus();
-    }if(action==="refresh-my-classes"){
+    }
+    if(action==="pool-start"){poolConfirmationDialog(id);return}
+    if(action==="refresh-my-classes"){
       busy(el,true);
       try{await loadFamilyClasses();render();$('[data-action="refresh-my-classes"]')?.focus();toast("Clases actualizadas");}
       finally{busy(el,false)}
@@ -1060,6 +1120,7 @@
   });
   document.addEventListener("submit",async e=>{
     const form=e.target;
+    if(form.id==="pool-confirmation-form"){e.preventDefault();await savePoolConfirmation(form);return}
     if(form.id==="order-receipt-form"){e.preventDefault();await sendOrderReceipt(form);return}
     if(form.id==="payment-receipt-form"){
       e.preventDefault();await sendReceipt(form,e.submitter);return;
