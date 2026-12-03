@@ -56,7 +56,8 @@ Deno.serve(async (request) => {
   } catch {
     console.error("No se pudieron limpiar los comprobantes vencidos.");
   }
-  if (!recipient || !resendKey) return reply("Avisos sin activar");
+  if (!recipient) return reply("Configuración incompleta", 503);
+  if (!resendKey) return reply("Avisos sin activar");
 
   async function sendEmail(subject: string, message: string, idempotencyKey: string) {
     // https://resend.com/docs/dashboard/emails/idempotency-keys

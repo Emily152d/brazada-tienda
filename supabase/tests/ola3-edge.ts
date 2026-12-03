@@ -48,6 +48,13 @@ check((await handler!(localRequest(JSON.stringify({ objetivos: "Nadar", personas
 slow = true;
 check((await handler!(localRequest("{}"))).status === 504, "F16: timeout devuelve 504");
 
+slow = false;
+for (let remaining = 0; remaining < 4; remaining++) {
+  check((await handler!(localRequest("{}"))).status === 200, "F16: solicitudes dentro de la cuota");
+}
+check((await handler!(localRequest("{}"))).status === 429 && Number(providerCalls) === 6,
+  "F16: el exceso de cuota no llega al proveedor");
+
 const weak = await nativeFetch(`${url}/auth/v1/signup`, {
   method: "POST", headers: headers(anon), body: JSON.stringify({ email: "clave-debil@example.com", password: "siete77" })
 });
