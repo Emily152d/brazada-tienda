@@ -1451,7 +1451,8 @@ end $$;
 revoke all on function public.submit_store_order(uuid,text,text,text,text,text,jsonb) from public;
 grant execute on function public.submit_store_order(uuid,text,text,text,text,text,jsonb) to anon, authenticated;
 
-create or replace function public.my_store_orders()
+drop function if exists public.my_store_orders();
+create function public.my_store_orders()
 returns table (number text, created_at timestamptz, delivery text, items jsonb,
   total bigint, status text, receipt_received boolean)
 language sql stable security definer set search_path = public, pg_temp as $$
@@ -1640,3 +1641,640 @@ end $$;
 
 revoke all on function public.set_pool_reservation_confirmation(uuid,timestamptz,boolean) from public, anon;
 grant execute on function public.set_pool_reservation_confirmation(uuid,timestamptz,boolean) to authenticated;
+
+-- Integridad operativa del 2026-12-03 · 20261203160000_integridad_agenda.sql
+-- Toda alta o movimiento usa la misma agenda y los mismos criterios de ocupación.
+create or replace function public.agenda_slot_available(
+  p_class text, p_starts timestamptz, p_students uuid[], p_ignore uuid[], p_join boolean
+) returns boolean
+language sql stable set search_path = public, pg_temp as $$
+  select cardinality(p_students) between 1 and target.cupo
+    and count(occupying.id) + cardinality(p_students) <= target.cupo
+    and not coalesce(bool_or(
+      not p_join or occupying.class_type <> p_class or occupying.starts_at <> p_starts
+      or occupying.student_id = any(p_students)
+    ) filter (where occupying.id is not null), false)
+  from public.class_types target
+  left join lateral (
+    select b.id, b.class_type, b.starts_at, b.student_id
+    from public.bookings b join public.class_types c on c.id = b.class_type
+    where b.status in ('reservada', 'asistió', 'ausente') and not (b.id = any(p_ignore))
+      and b.starts_at < p_starts + make_interval(mins => target.minutos)
+      and b.starts_at + make_interval(mins => c.minutos) > p_starts
+  ) occupying on true
+  where target.id = p_class
+  group by target.cupo;
+$$;
+revoke all on function public.agenda_slot_available(text,timestamptz,uuid[],uuid[],boolean)
+  from public, anon, authenticated;
+
+create or replace function public.book_class(p_student uuid, p_class text, p_starts timestamptz)
+returns public.bookings
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  b public.bookings;
+begin
+  perform pg_advisory_xact_lock(hashtext('agenda_emily'), 1);
+  p_starts := date_trunc('minute', p_starts);
+  perform 1 from public.students where id = p_student and account_id = auth.uid() for share;
+  if not found then
+    raise exception 'No se encontró el alumno en tu cuenta.';
+  end if;
+  perform public.check_slot(p_class, p_starts);
+  if not coalesce(public.agenda_slot_available(p_class, p_starts, array[p_student], '{}'::uuid[], true), false) then
+    raise exception 'La clase está llena o se cruza con otra reserva.';
+  end if;
+  insert into public.bookings (student_id, class_type, starts_at)
+  values (p_student, p_class, p_starts)
+  returning * into b;
+  return b;
+end $$;
+
+create or replace function public.reschedule_booking(p_booking uuid, p_starts timestamptz)
+returns public.bookings
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  b public.bookings;
+begin
+  perform pg_advisory_xact_lock(hashtext('agenda_emily'), 1);
+  p_starts := date_trunc('minute', p_starts);
+  select bk.* into b from public.bookings bk
+  join public.students s on s.id = bk.student_id
+  where bk.id = p_booking and s.account_id = auth.uid() and bk.status = 'reservada'
+  for update of bk;
+  if not found then
+    raise exception 'No se encontró la reserva.';
+  end if;
+  if b.starts_at - now() < interval '12 hours' then
+    raise exception 'Faltan menos de 12 horas para la clase. Escribile a la profe por WhatsApp.';
+  end if;
+  if p_starts - now() < interval '12 hours' then
+    raise exception 'El nuevo horario debe ser al menos 12 horas después de ahora.';
+  end if;
+  perform public.check_slot(b.class_type, p_starts);
+  if not coalesce(public.agenda_slot_available(b.class_type, p_starts, array[b.student_id], array[b.id], true), false) then
+    raise exception 'La clase está llena o se cruza con otra reserva.';
+  end if;
+  update public.bookings set starts_at = p_starts, updated_at = now()
+  where id = b.id returning * into b;
+  return b;
+end $$;
+
+create or replace function public.check_slot(p_class text, p_starts timestamptz) returns void
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  local_ts timestamp := p_starts at time zone 'America/Costa_Rica';
+begin
+  if not coalesce((select self_service_open from public.booking_settings where singleton), false) then
+    raise exception 'La agenda está completa. Consultá la disponibilidad con Emily.';
+  end if;
+  if p_starts is null or not isfinite(p_starts) or p_starts <= now() then
+    raise exception 'Esa clase ya empezó. Elegí otro horario.';
+  end if;
+  if p_starts > now() + interval '29 days' then
+    raise exception 'Solo se puede reservar en las próximas 4 semanas.';
+  end if;
+  if not exists (
+    select 1 from public.schedule
+    where class_type = p_class
+      and weekday = extract(dow from local_ts)::int
+      and start_time = local_ts::time
+  ) then
+    raise exception 'Ese horario no existe.';
+  end if;
+end $$;
+
+create or replace function public.slot_counts(p_from timestamptz, p_to timestamptz)
+returns table (class_type text, starts_at timestamptz, taken int)
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  if p_from is null or p_to is null or not isfinite(p_from) or not isfinite(p_to)
+      or p_to <= p_from or p_to - p_from > interval '35 days' then
+    raise exception 'El rango de fechas no es válido.';
+  end if;
+  if not exists (select 1 from public.booking_settings where singleton and self_service_open) then return; end if;
+  return query
+    select b.class_type, b.starts_at, count(*)::int
+    from public.bookings b
+    where b.status = 'reservada' and b.starts_at >= p_from and b.starts_at < p_to
+      and b.starts_at > now() and b.starts_at <= now() + interval '29 days'
+      and exists (
+        select 1 from public.schedule s
+        where s.class_type = b.class_type
+          and s.weekday = extract(dow from b.starts_at at time zone 'America/Costa_Rica')
+          and s.start_time = (b.starts_at at time zone 'America/Costa_Rica')::time
+      )
+    group by b.class_type, b.starts_at;
+end $$;
+
+create or replace function public.admin_plan_class_series(
+  p_class text, p_starts timestamptz, p_students uuid[], p_offsets integer[], p_save boolean
+)
+returns table (week_offset integer, starts_at timestamptz, available boolean)
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  capacity integer;
+  candidates timestamptz[];
+  free_slots timestamptz[];
+begin
+  if not public.is_profe() then raise exception 'Esta acción es solo para profesora o soporte.'; end if;
+  if coalesce(cardinality(p_students), 0) not between 1 and 3 then
+    raise exception 'Elegí de 1 a 3 personas para la clase.';
+  end if;
+  if p_starts is null or not isfinite(p_starts) or p_starts <= now() or date_trunc('minute', p_starts) <> p_starts then
+    raise exception 'Elegí una fecha y hora futuras.';
+  end if;
+  if coalesce(cardinality(p_offsets), 0) not between 1 and 12 or exists (
+    select 1 from unnest(p_offsets) as chosen(n) where n is null or n not between 0 and 11
+  ) or (select count(distinct n) from unnest(p_offsets) as chosen(n)) <> cardinality(p_offsets) then
+    raise exception 'Elegí hasta 12 semanas distintas.';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('agenda_emily'), 1);
+  select cupo into capacity from public.class_types where id = p_class;
+  if not found then raise exception 'Seleccioná un tipo de clase.'; end if;
+
+  if cardinality(p_students) > capacity then
+    raise exception 'La cantidad de alumnos supera el cupo de esa clase.';
+  end if;
+  if (select count(*) from public.students s left join public.profiles p on p.id = s.account_id
+      where s.id = any(p_students) and (s.account_id is null or p.role = 'alumno')) <> cardinality(p_students) then
+    raise exception 'Seleccioná alumnos de la agenda, sin repetirlos.';
+  end if;
+
+  select array_agg(
+    ((p_starts at time zone 'America/Costa_Rica') + make_interval(days => 7 * n)) at time zone 'America/Costa_Rica'
+    order by ordinal
+  ) into candidates
+  from unnest(p_offsets) with ordinality as chosen(n, ordinal);
+
+  select coalesce(array_agg(candidate), '{}'::timestamptz[]) into free_slots
+  from unnest(candidates) as slots(candidate)
+  where public.agenda_slot_available(p_class, candidate, p_students, '{}'::uuid[], false);
+
+  if p_save then
+    if cardinality(free_slots) <> cardinality(candidates) then
+      raise exception 'Un horario se cruza con otra clase. Revisá las fechas otra vez.';
+    end if;
+    insert into public.bookings (student_id, class_type, starts_at)
+    select student, p_class, candidate
+    from unnest(p_students) as roster(student) cross join unnest(candidates) as slots(candidate);
+  end if;
+
+  return query select chosen.n, slots.candidate, slots.candidate = any(free_slots)
+  from unnest(p_offsets) with ordinality as chosen(n, ordinal)
+  join unnest(candidates) with ordinality as slots(candidate, ordinal) using (ordinal)
+  order by chosen.n;
+end $$;
+
+create or replace function public.admin_move_class(
+  p_booking uuid, p_original_starts timestamptz, p_starts timestamptz
+)
+returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  original public.bookings%rowtype;
+  group_ids uuid[];
+  group_students uuid[];
+begin
+  if not public.is_profe() then raise exception 'Esta acción es solo para profesora o soporte.'; end if;
+  if p_starts is null or not isfinite(p_starts) or p_starts <= now()
+      or date_trunc('minute', p_starts) <> p_starts then
+    raise exception 'Elegí una fecha y hora futuras.';
+  end if;
+  if p_original_starts is null or p_original_starts = p_starts then
+    raise exception 'Elegí un horario distinto al actual.';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('agenda_emily'), 1);
+  select * into original from public.bookings where id = p_booking for update;
+  if not found or original.status <> 'reservada' then
+    raise exception 'Esta clase ya cambió. Actualizá la agenda.';
+  end if;
+  -- Si se perdió la respuesta después de guardar, el reintento devuelve éxito.
+  if original.starts_at = p_starts then return; end if;
+  if original.starts_at <> p_original_starts or original.starts_at <= now() then
+    raise exception 'Esta clase ya cambió o ya empezó. Actualizá la agenda.';
+  end if;
+
+  select array_agg(b.id), array_agg(b.student_id) into group_ids, group_students
+  from public.bookings b
+  where b.class_type = original.class_type and b.starts_at = original.starts_at and b.status = 'reservada';
+  if not public.agenda_slot_available(original.class_type, p_starts, group_students, group_ids, false) then
+    raise exception 'La nueva hora se cruza con otra clase o el grupo supera el cupo.';
+  end if;
+
+  update public.bookings set starts_at = p_starts, updated_at = now()
+  where class_type = original.class_type and starts_at = original.starts_at and status = 'reservada';
+end $$;
+
+-- Integridad operativa del 2026-12-03 · 20261203161000_pedidos_revision.sql
+create index if not exists store_orders_receipt_queue
+  on public.store_orders (receipt_received_at desc nulls last, id desc)
+  where status = 'confirmado' and receipt_path is not null;
+create index if not exists store_orders_history
+  on public.store_orders (created_at desc, id desc);
+
+create extension if not exists unaccent with schema extensions;
+create or replace function public.panel_store_orders(p_review boolean, p_search text)
+returns setof public.store_orders
+language sql stable security invoker set search_path = public, extensions, pg_temp as $$
+  select o.* from public.store_orders o
+  where (not p_review or (o.status = 'confirmado' and o.receipt_path is not null))
+    and (coalesce(trim(p_search), '') = '' or strpos(
+      unaccent(lower(concat_ws(' ', o.number, o.customer_name, o.phone, o.status))),
+      unaccent(lower(trim(p_search)))) > 0);
+$$;
+revoke all on function public.panel_store_orders(boolean,text) from public, anon;
+grant execute on function public.panel_store_orders(boolean,text) to authenticated;
+
+revoke update(status) on public.store_orders from authenticated;
+drop policy if exists "personal actualiza pedidos" on public.store_orders;
+
+create or replace function public.admin_set_order_status(
+  p_order uuid, p_previous text, p_status text, p_revision uuid, p_path text, p_bank_verified boolean
+) returns public.store_orders
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  current_order public.store_orders%rowtype;
+begin
+  if not public.is_profe() then raise exception 'Esta acción es solo para profesora o soporte.'; end if;
+  select * into current_order from public.store_orders where id = p_order for update;
+  if not found or p_previous is distinct from current_order.status
+      or p_revision is distinct from current_order.account_receipt_slot
+      or p_path is distinct from current_order.receipt_path then
+    raise exception 'El pedido o el comprobante cambió. Actualizá la bandeja.';
+  end if;
+  if not coalesce(case current_order.status
+    when 'recibido' then p_status in ('confirmado','cancelado')
+    when 'confirmado' then p_status = 'cancelado' or (p_status = 'pagado' and p_bank_verified is true)
+    when 'pagado' then p_status = 'entregado'
+    when 'cancelado' then p_status = 'recibido'
+    else false end, false) then
+    raise exception 'Ese cambio de estado no está permitido.';
+  end if;
+  update public.store_orders set status = p_status,
+    receipt_link_hash = case when p_status in ('cancelado','recibido') then null else receipt_link_hash end,
+    receipt_link_expires_at = case when p_status in ('cancelado','recibido') then null else receipt_link_expires_at end,
+    receipt_upload_slot = case when p_status in ('cancelado','recibido') then null else receipt_upload_slot end,
+    account_receipt_slot = case when p_status in ('cancelado','recibido') then gen_random_uuid() else account_receipt_slot end,
+    receipt_path = case when p_status = 'recibido' then null else receipt_path end,
+    receipt_received_at = case when p_status = 'recibido' then null else receipt_received_at end,
+    receipt_review_note = case when p_status = 'recibido' then null else receipt_review_note end
+  where id = p_order returning * into current_order;
+  return current_order;
+end $$;
+revoke all on function public.admin_set_order_status(uuid,text,text,uuid,text,boolean) from public, anon;
+grant execute on function public.admin_set_order_status(uuid,text,text,uuid,text,boolean) to authenticated;
+
+create table if not exists public.store_order_link_history (
+  id bigint generated always as identity primary key,
+  order_id uuid not null references public.store_orders(id) on delete cascade,
+  previous_account uuid,
+  new_account uuid not null,
+  decided_by uuid not null,
+  reason text not null,
+  decided_at timestamptz not null default now()
+);
+alter table public.store_order_link_history enable row level security;
+revoke all on public.store_order_link_history from public, anon, authenticated;
+
+-- La persona de soporte confirma por el teléfono que ya figura en el pedido.
+-- El servidor exige además que el teléfono de la cuenta y el del pedido coincidan.
+drop function if exists public.admin_link_store_order(uuid,text);
+create or replace function public.admin_link_store_order(
+  p_order uuid, p_email text, p_phone text, p_previous uuid, p_reason text
+) returns public.store_orders
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  buyer uuid;
+  current_order public.store_orders%rowtype;
+begin
+  if not public.is_profe() then raise exception 'Esta acción es solo para profesora o soporte.'; end if;
+  if char_length(coalesce(trim(p_reason), '')) not between 1 and 300 then
+    raise exception 'Registrá cómo verificaste el contacto del pedido.';
+  end if;
+  select * into current_order from public.store_orders where id = p_order for update;
+  if not found or current_order.account_id is distinct from p_previous then
+    raise exception 'El pedido cambió. Actualizá la bandeja.';
+  end if;
+  if p_phone is distinct from current_order.phone then
+    raise exception 'El teléfono confirmado debe coincidir con el del pedido.';
+  end if;
+  select u.id into buyer from auth.users u join public.profiles p on p.id = u.id
+    where lower(u.email) = lower(trim(p_email)) and u.email_confirmed_at is not null
+      and p.role = 'alumno' and regexp_replace(p.phone, '[^0-9]', '', 'g') = current_order.phone;
+  if buyer is null then raise exception 'No encontramos una cuenta de cliente confirmada con ese correo y teléfono.'; end if;
+  if current_order.account_id = buyer then return current_order; end if;
+  insert into public.store_order_link_history(order_id, previous_account, new_account, decided_by, reason)
+  values (p_order, current_order.account_id, buyer, auth.uid(), trim(p_reason));
+  update public.store_orders set account_id = buyer, account_receipt_slot = gen_random_uuid(),
+    receipt_link_hash = null, receipt_link_expires_at = null, receipt_upload_slot = null
+    where id = p_order returning * into current_order;
+  return current_order;
+end $$;
+revoke all on function public.admin_link_store_order(uuid,text,text,uuid,text) from public, anon;
+grant execute on function public.admin_link_store_order(uuid,text,text,uuid,text) to authenticated;
+
+-- Integridad operativa del 2026-12-03 · 20261203162000_mensualidad_comprobante.sql
+drop policy if exists "familia adjunta comprobante" on storage.objects;
+create policy "familia adjunta comprobante" on storage.objects for insert to authenticated
+  with check (bucket_id = 'comprobantes-pago' and exists (
+    select 1 from public.payments p
+    where p.account_id = (select auth.uid()) and (p.status = 'pendiente' or (p.status = 'en revisión' and p.receipt_submitted_at is null))
+      and name = p.account_id::text || '/' || p.id::text || '/' || p.receipt_slot::text
+  ));
+
+create or replace function public.submit_payment_receipt(p_payment uuid, p_slot uuid)
+returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  payment public.payments%rowtype;
+begin
+  select * into payment from public.payments
+  where id = p_payment and account_id = auth.uid() and receipt_slot = p_slot for update;
+  if not found then raise exception 'El pago cambió. Actualizá la página e intentá de nuevo.'; end if;
+  if payment.status = 'en revisión' and payment.receipt_submitted_at is not null then return; end if;
+  if payment.status not in ('pendiente', 'en revisión') then raise exception 'Este pago ya cambió de estado.'; end if;
+
+  if not exists (
+    select 1 from storage.objects o where o.bucket_id = 'comprobantes-pago'
+      and o.name = payment.account_id::text || '/' || payment.id::text || '/' || p_slot::text
+  ) then raise exception 'Falta adjuntar el comprobante.'; end if;
+
+  update public.payments
+  set status = 'en revisión', receipt_submitted_at = now(), receipt_review_note = null
+  where id = p_payment;
+end $$;
+
+-- Integridad operativa del 2026-12-03 · 20261203163000_privacidad_registro.sql
+alter table public.profiles
+  add column if not exists privacy_version text,
+  add column if not exists privacy_accepted_at timestamptz;
+
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  m jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+  account_name text := nullif(trim(m->>'name'), '');
+  phone_number text := coalesce(m->>'phone', '');
+  student_name text := nullif(trim(m->>'student_name'), '');
+  student_age text := nullif(trim(m->>'student_age'), '');
+  accepted boolean := m->>'privacy_version' is not distinct from '2026-11-22';
+begin
+  if m ?| array['name','phone','student_name','student_age','is_self','privacy_version'] then
+    if not accepted or jsonb_typeof(m->'name') is distinct from 'string'
+        or jsonb_typeof(m->'phone') is distinct from 'string'
+        or char_length(coalesce(account_name, '')) not between 1 and 100
+        or phone_number !~ '^[0-9]{8}$'
+        or (m ? 'is_self' and jsonb_typeof(m->'is_self') is distinct from 'boolean')
+        or (student_name is null and (student_age is not null or m->>'is_self' = 'true'))
+        or (student_name is not null and (
+          jsonb_typeof(m->'student_name') is distinct from 'string'
+          or jsonb_typeof(m->'student_age') is distinct from 'string'
+          or char_length(student_name) > 100 or char_length(coalesce(student_age, '')) not between 1 and 40
+        )) then
+      raise exception 'Revisá los datos del registro y la aceptación de privacidad.';
+    end if;
+  end if;
+  insert into public.profiles (id, name, email, phone, privacy_version, privacy_accepted_at)
+  values (new.id,
+    coalesce(account_name, nullif(left(split_part(coalesce(new.email, ''), '@', 1), 100), ''), 'Alumno'),
+    coalesce(new.email, ''), phone_number,
+    case when accepted then '2026-11-22' end, case when accepted then now() end)
+  on conflict (id) do nothing;
+  if student_name is not null then
+    insert into public.students (account_id, name, age, is_self)
+    values (new.id, student_name, student_age, coalesce(m->>'is_self' = 'true', false));
+  end if;
+  return new;
+end $$;
+
+-- Integridad operativa del 2026-12-03 · 20261203164000_cuotas_publicas.sql
+create table if not exists public.public_submission_quota (
+  channel text not null,
+  subject_hash text not null,
+  window_started_at timestamptz not null,
+  uses integer not null,
+  primary key (channel, subject_hash, window_started_at)
+);
+alter table public.public_submission_quota enable row level security;
+revoke all on public.public_submission_quota from public, anon, authenticated;
+
+create or replace function public.take_public_quota(p_channel text, p_subject text, p_window text, p_limit integer)
+returns boolean language plpgsql set search_path = public, extensions, pg_temp as $$
+begin
+  delete from public.public_submission_quota where window_started_at < now() - interval '2 days';
+  insert into public.public_submission_quota as q(channel, subject_hash, window_started_at, uses)
+  values (p_channel, encode(digest(p_subject, 'sha256'), 'hex'), date_trunc(p_window, now(), 'UTC'), 1)
+  on conflict (channel, subject_hash, window_started_at) do update
+    set uses = q.uses + 1 where q.uses < p_limit;
+  return found;
+end $$;
+revoke all on function public.take_public_quota(text,text,text,integer) from public, anon, authenticated;
+
+revoke insert on public.contact_messages from anon, authenticated;
+revoke insert(nombre, telefono, correo, motivo, mensaje) on public.contact_messages from anon, authenticated;
+drop policy if exists "enviar mensaje" on public.contact_messages;
+
+create or replace function public.submit_contact_message(
+  p_nombre text, p_telefono text, p_correo text, p_motivo text, p_mensaje text
+) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  phone text := nullif(trim(p_telefono), '');
+  email text := nullif(lower(trim(p_correo)), '');
+  digits text := regexp_replace(phone, '[^0-9]', '', 'g');
+begin
+  if (phone is null and email is null)
+      or (phone is not null and (phone !~ '^[0-9+() .-]{8,30}$' or length(digits) not between 8 and 15))
+      or (email is not null and (length(email) > 255 or email !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$'))
+      or char_length(coalesce(trim(p_nombre), '')) not between 1 and 100
+      or char_length(coalesce(trim(p_mensaje), '')) not between 1 and 1500
+      or char_length(trim(p_motivo)) > 60 then
+    raise exception 'Revisá el mensaje y el teléfono o correo de contacto.';
+  end if;
+  if not public.take_public_quota('contact-minute', 'all', 'minute', 20)
+      or not public.take_public_quota('contact-hour', coalesce(digits, email), 'hour', 5) then
+    raise exception 'Hay muchos mensajes recientes. Esperá un momento o escribile a Emily.';
+  end if;
+  insert into public.contact_messages(nombre, telefono, correo, motivo, mensaje)
+    values (trim(p_nombre), phone, email, nullif(trim(p_motivo), ''), trim(p_mensaje));
+end $$;
+revoke all on function public.submit_contact_message(text,text,text,text,text) from public;
+grant execute on function public.submit_contact_message(text,text,text,text,text) to anon, authenticated;
+
+create or replace function public.take_recommendation_quota()
+returns boolean language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if not public.take_public_quota('recommend-day', 'all', 'day', 60)
+      or not public.take_public_quota('recommend-minute', 'all', 'minute', 6) then
+    raise exception using errcode = 'PT429', message = 'Cuota de recomendaciones agotada.';
+  end if;
+  return true;
+end $$;
+revoke all on function public.take_recommendation_quota() from public, anon, authenticated;
+grant execute on function public.take_recommendation_quota() to service_role;
+
+create or replace function public.submit_store_order(
+  p_id uuid, p_name text, p_phone text, p_delivery text, p_address text, p_notes text, p_items jsonb
+) returns table(order_number text, order_total bigint)
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  buyer uuid := auth.uid();
+  item jsonb;
+  product public.products%rowtype;
+  quantity integer;
+  new_items jsonb := '[]';
+  items_total bigint := 0;
+  delivery_cost integer;
+begin
+  if p_id is null or nullif(trim(p_name), '') is null or char_length(p_name) > 100
+    or p_phone is null or p_phone !~ '^[0-9]{8}$'
+    or coalesce(char_length(p_address), 0) > 400 or coalesce(char_length(p_notes), 0) > 400 then
+    raise exception 'Revisá el nombre, el teléfono y los datos de entrega.';
+  end if;
+  delivery_cost := case p_delivery when 'clase' then 0 when 'gam' then 3000 when 'correos' then 2800 end;
+  if delivery_cost is null or (delivery_cost > 0 and nullif(trim(p_address), '') is null) then
+    raise exception 'Revisá la opción y la dirección de entrega.';
+  end if;
+  if jsonb_typeof(p_items) is distinct from 'array' then
+    raise exception 'Revisá los artículos de tu carrito.';
+  end if;
+  if jsonb_array_length(p_items) not between 1 and 40 then
+    raise exception 'El pedido debe incluir entre 1 y 40 líneas.';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_id::text, 0));
+  return query select o.number, o.total from public.store_orders o
+    where o.id = p_id and o.account_id is not distinct from buyer
+      and o.phone = p_phone and o.customer_name = trim(p_name);
+  if found then return; end if;
+  if exists (select 1 from public.store_orders o where o.id = p_id) then
+    raise exception 'No se pudo registrar el pedido. Volvé al carrito e intentá de nuevo.';
+  end if;
+  perform 1 from public.store_settings where singleton and orders_open for share;
+  if not found then raise exception 'Los pedidos están pausados por el momento.'; end if;
+
+  if not public.take_public_quota('order-minute', 'all', 'minute', 20)
+      or not public.take_public_quota('order-hour', p_phone, 'hour', 5) then
+    raise exception 'Hay muchos pedidos recientes. Esperá un momento o escribile a Emily.';
+  end if;
+
+  for item in select value from jsonb_array_elements(p_items) loop
+    if coalesce(item->>'qty', '') !~ '^([1-9]|[1-9][0-9])$' then
+      raise exception 'Revisá las cantidades del carrito.';
+    end if;
+    quantity := (item->>'qty')::integer;
+    select * into product from public.products where id = item->>'id' and activo and not agotado;
+    if not found or not coalesce(item->>'color' = any(product.colores), false)
+      or (coalesce(cardinality(product.tallas), 0) > 0
+        and not coalesce(item->>'size' = any(product.tallas), false))
+      or (coalesce(cardinality(product.tallas), 0) = 0 and coalesce(item->>'size', '') <> '')
+      or item->>'price' is distinct from product.precio::text then
+      raise exception 'Cambió el precio o la disponibilidad de un artículo. Revisá tu carrito.';
+    end if;
+    new_items := new_items || jsonb_build_array(jsonb_build_object(
+      'name', product.nombre, 'qty', quantity, 'color', item->>'color',
+      'size', item->>'size', 'price', product.precio));
+    items_total := items_total + product.precio::bigint * quantity;
+  end loop;
+  return query insert into public.store_orders as o
+    (id, account_id, number, customer_name, phone, delivery, address, notes, items, subtotal, total)
+    values (p_id, buyer, 'BRZ-' || upper(left(replace(p_id::text, '-', ''), 12)), trim(p_name), p_phone, p_delivery,
+      case when delivery_cost > 0 then trim(p_address) end, nullif(trim(p_notes), ''),
+      new_items, items_total, items_total + delivery_cost)
+    returning o.number, o.total;
+end $$;
+
+-- El UUID completo se conservó al enviar el pedido y permite recuperar
+-- el número y el total para la misma cuenta, incluso con la tienda pausada.
+create or replace function public.recover_store_order(p_id uuid)
+returns table(order_number text, order_total bigint)
+language sql stable security definer set search_path = public, pg_temp as $$
+  select o.number, o.total from public.store_orders o
+  where o.id = p_id and o.account_id is not distinct from auth.uid();
+$$;
+revoke all on function public.recover_store_order(uuid) from public;
+grant execute on function public.recover_store_order(uuid) to anon, authenticated;
+
+-- Integridad operativa del 2026-12-03 · 20261203165000_comprobantes_intentos.sql
+-- Cada intento usa una ruta inmutable que incluye el SHA-256 del archivo.
+-- Se conserva la lectura y el reintento de comprobantes guardados con el esquema anterior.
+create or replace function public.account_order_receipt_details(p_number text, p_revision uuid)
+returns table (upload_path text, received boolean)
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(o.receipt_path, p.path), o.receipt_path is not null
+  from public.store_orders o
+  cross join lateral (select 'pedidos/' || o.id::text || '/' || o.account_receipt_slot::text as path) p
+  where o.number = p_number and o.account_id = auth.uid() and o.account_receipt_slot = p_revision
+    and ((o.status = 'confirmado' and o.receipt_path is null)
+      or (o.status in ('confirmado','pagado','entregado')
+          and (o.receipt_path = p.path or o.receipt_path like p.path || '/%')));
+$$;
+
+create or replace function public.order_receipt_link_details(p_hash text)
+returns table (order_number text, order_total bigint, upload_path text, received boolean)
+language sql stable security definer set search_path = public, pg_temp as $$
+  select o.number, o.total, coalesce(o.receipt_path,
+    'pedidos/' || o.id::text || '/' || o.receipt_upload_slot::text), o.receipt_path is not null
+  from public.store_orders o
+  where o.receipt_link_hash = p_hash and o.receipt_link_expires_at > now()
+    and (o.status = 'confirmado' or (o.status in ('pagado','entregado') and o.receipt_path is not null));
+$$;
+
+create or replace function public.record_order_receipt(p_order uuid, p_prefix text, p_digest text)
+returns boolean language plpgsql set search_path = public, pg_temp as $$
+declare
+  current_order public.store_orders%rowtype;
+  target_path text := p_prefix || '/' || p_digest;
+begin
+  if p_digest is null or p_digest !~ '^[0-9a-f]{64}$' or target_path is null then return false; end if;
+  select * into current_order from public.store_orders where id = p_order for update;
+  if not found or current_order.status not in ('confirmado','pagado','entregado') then return false; end if;
+  if current_order.receipt_path is not null then return current_order.receipt_path = target_path; end if;
+  if current_order.status <> 'confirmado' or not exists (
+    select 1 from storage.objects where bucket_id = 'comprobantes-pago' and name = target_path
+      and created_at > now() - interval '7 days'
+  ) then return false; end if;
+  update public.store_orders set receipt_path = target_path, receipt_received_at = now(), receipt_review_note = null
+    where id = p_order;
+  return true;
+end $$;
+revoke all on function public.record_order_receipt(uuid,text,text) from public, anon, authenticated;
+
+drop function if exists public.submit_account_order_receipt(text,uuid);
+create or replace function public.submit_account_order_receipt(p_number text, p_revision uuid, p_digest text)
+returns boolean language plpgsql security definer set search_path = public, pg_temp as $$
+declare selected_id uuid;
+begin
+  select id into selected_id from public.store_orders
+    where number = p_number and account_id = auth.uid() and account_receipt_slot = p_revision for update;
+  if not found then return false; end if;
+  return public.record_order_receipt(selected_id, 'pedidos/' || selected_id || '/' || p_revision, p_digest);
+end $$;
+revoke all on function public.submit_account_order_receipt(text,uuid,text) from public, anon;
+grant execute on function public.submit_account_order_receipt(text,uuid,text) to authenticated;
+
+drop function if exists public.store_order_receipt_submit(text,text);
+create or replace function public.record_link_order_receipt(p_hash text, p_digest text)
+returns boolean language plpgsql security definer set search_path = public, pg_temp as $$
+declare selected_order public.store_orders%rowtype;
+begin
+  select * into selected_order from public.store_orders
+    where receipt_link_hash = p_hash and receipt_link_expires_at > now() for update;
+  if not found then return false; end if;
+  return public.record_order_receipt(selected_order.id,
+    'pedidos/' || selected_order.id || '/' || selected_order.receipt_upload_slot, p_digest);
+end $$;
+revoke all on function public.record_link_order_receipt(text,text) from public, anon, authenticated;
+grant execute on function public.record_link_order_receipt(text,text) to service_role;
+
+-- Solo Storage API elimina los binarios. Se deja un día entre el vencimiento
+-- de una vinculación tardía y la limpieza para evitar carreras con subidas.
+create or replace function public.orphan_order_receipts()
+returns table(name text) language sql stable security definer set search_path = public, pg_temp as $$
+  select obj.name from storage.objects obj
+  where obj.bucket_id = 'comprobantes-pago' and obj.name like 'pedidos/%'
+    and obj.created_at < now() - interval '8 days'
+    and not exists (select 1 from public.store_orders o where o.receipt_path = obj.name)
+  order by obj.created_at, obj.id limit 25;
+$$;
+revoke all on function public.orphan_order_receipts() from public, anon, authenticated;
+grant execute on function public.orphan_order_receipts() to service_role;
