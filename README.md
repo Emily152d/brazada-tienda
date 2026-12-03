@@ -4,7 +4,7 @@ Sitio de Emily Duncan (marca Emily Natación): tienda en línea para vender equi
 
 - El cliente arma su carrito, elige talla y color, y escoge la entrega (en clase, mensajería GAM o Correos de Costa Rica).
 - El pedido se confirma por WhatsApp y se paga con SINPE Móvil.
-- Es un solo archivo, `index.html`, sin servidor ni base de datos. Se publica con GitHub Pages.
+- Es un sitio estático (`index.html`, `clases.html`, `contacto.html`, `solicitudes.html`, `comprobante-pedido.html` y `privacidad.html`) publicado con GitHub Pages. Los datos, las cuentas y los archivos viven en Supabase (Postgres, Auth y Storage) y las funciones de servidor en `supabase/functions/`.
 
 ## Configuración
 
@@ -14,7 +14,7 @@ Al inicio del `<script>` en `index.html` está el bloque `CONFIG`:
 - `sinpe`: número y nombre para el pago por SINPE Móvil.
 - `entregas`: formas de entrega y sus costos.
 
-Los productos están en la lista `PRODUCTS` del mismo archivo.
+Los productos se cargan de la tabla `products` de Supabase (ver Mantenimiento); `PRODUCTS` en `index.html` empieza vacío.
 
 > Prototipo para revisión: los productos, precios y números son de ejemplo.
 
@@ -33,8 +33,14 @@ Identidad según el brandbook de Emily Natación (`PRODUCT.md`): logos en `asset
 
 ## Mantenimiento
 
-- **Supabase activo:** `.github/workflows/mantener-supabase.yml` consulta la base cada 3 días para que el plan gratuito no la pause. Ojo: GitHub desactiva las tareas programadas si el repositorio pasa 60 días sin cambios; si llega un correo de GitHub avisando, se reactiva en la pestaña Actions.
-- **Respaldo semanal:** `scripts/respaldo.sh` exporta un snapshot de Postgres a `~/Respaldos/emily-natacion/AAAA-MM-DD-HHMMSS/` y conserva los 12 más recientes. Incluye reservas, catálogo, paquetes, pedidos y mensajes. La tarea de macOS se ejecuta los domingos a las 9:00 y registra el resultado en `respaldo.log`. Usa la sesión de la CLI de Supabase. La restauración de identidades de Auth y archivos de Storage se gestiona aparte.
+- **Supabase activo:** `.github/workflows/mantener-supabase.yml` consulta la base todos los días (14:17 UTC) para que el plan gratuito no la pause. Ojo: GitHub desactiva las tareas programadas si el repositorio pasa 60 días sin cambios; si llega un correo de GitHub avisando, se reactiva en la pestaña Actions.
+- **Respaldo semanal:** `scripts/respaldo.sh` guarda en `~/Respaldos/emily-natacion/AAAA-MM-DD-HHMMSS/` las 16 tablas de negocio, las cuentas de Auth (`auth_users.json`, `auth_identities.json`, con hash de contraseña), los buckets y los archivos de Storage (`storage/<bucket>/...` con su SHA-256) y un `conteos.json`. Conserva los 12 más recientes. La tarea de macOS corre los domingos a las 9:00 y registra el resultado en `respaldo.log`. Usa la sesión de la CLI de Supabase y, para bajar los archivos, la clave de servicio (secret key) del proyecto, que se guarda una sola vez en el llavero de macOS: `security add-generic-password -a "$USER" -s emily-natacion-service-key -w` (pide la clave sin mostrarla). La carpeta del respaldo contiene datos personales y hashes: no la subas a la nube sin cifrar ni la compartas.
+- **Restauración (probada en un Supabase local con datos sintéticos):**
+  1. Creá un proyecto Supabase vacío y ejecutá `supabase/schema.sql` en el SQL Editor (o `supabase db query --file`).
+  2. `EMILY_RESTORE_DB_URL=<cadena de conexión percent-encoded> EMILY_RESTORE_API_URL=<https://REF.supabase.co> EMILY_RESTORE_SERVICE_KEY=<secret key> scripts/restaurar.sh ~/Respaldos/emily-natacion/<carpeta>`.
+  3. El script carga cuentas y tablas en una sola transacción, sube los archivos y vuelve a respaldar el destino para compararlo: debe terminar con `Verificado: cuentas, filas, referencias y archivos coinciden`. Si el destino ya tiene datos o es el proyecto de producción, se niega salvo `EMILY_RESTORE_FORCE=1`.
+  4. Después: apuntá la página a la URL y la clave publicable del proyecto nuevo, volvé a desplegar las funciones (`supabase functions deploy`) y los secretos (`RESEND_API_KEY`, etc.), y recreá las tareas de Cron. Las sesiones abiertas se cierran: cada persona vuelve a ingresar con su contraseña.
+  Para ensayar sin riesgo, usá `EMILY_BACKUP_DB_URL`/`EMILY_BACKUP_API_URL`/`EMILY_BACKUP_SERVICE_KEY` con `respaldo.sh` contra un `supabase start` local.
 - **Privacidad:** `privacidad.html` (Ley 8968, cambios y cancelaciones). El registro pide aceptarla.
 - **Productos:** viven en la tabla `products` de Supabase. Emily los edita en Panel → Productos (precio, textos, colores, tallas, etiqueta, agotado, visible, agregar nuevos). La tienda los lee al cargar; cuando la consulta falla muestra la opción de reintentar.
 - **Asistencia:** en Panel → Agenda, las clases que ya empezaron muestran "Asistió" / "No vino" (y "Deshacer"). Las familias ven el registro en Mis clases → Anteriores.
@@ -72,7 +78,7 @@ El comprobante se guarda en el bucket privado `comprobantes-pago`. La función `
 
 En **Panel → Productos**, guardá el producto y elegí **Agregar foto principal**. El panel muestra una vista previa y reduce el tamaño antes de guardar. Acepta JPG, PNG y WebP. Cuando el producto está visible, la tienda muestra su foto en el catálogo y en el detalle.
 
-Los archivos comerciales se guardan en el bucket público `fotos-productos` de Supabase Storage. La base guarda únicamente la ruta. El script de respaldo de la base incluye esas rutas y los archivos se respaldan aparte desde Storage.
+Los archivos comerciales se guardan en el bucket público `fotos-productos` de Supabase Storage. La base guarda únicamente la ruta. El script de respaldo de la base incluye esas rutas y el respaldo semanal también copia los archivos del bucket.
 
 ### Avisos de contacto y lista de espera
 
