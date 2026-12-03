@@ -2,6 +2,7 @@
 <html lang="es-CR">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-uwkqlP7xFb9HFf6/MJJUErJzttf+v9aX1Diw/yHUvU8=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://zdrtfhnppwvoxnphfnkg.supabase.co; connect-src 'self' https://zdrtfhnppwvoxnphfnkg.supabase.co; manifest-src 'self'">
   <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Panel privado de la profe Emily con las solicitudes del recomendador y los mensajes de contacto.">
@@ -37,7 +38,7 @@
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
   ::placeholder{color:var(--muted);opacity:1}p{text-wrap:pretty}.navlinks a{padding-block:12px}.footer-links a{display:inline-block;padding-block:8px}.panel:has(>.tabs){border:0;background:transparent;padding:0}.due-card h2{margin:0;font-size:1.45rem}.pf-item{border-bottom:1px solid var(--line);padding:10px 0}.pf-item summary{cursor:pointer;padding:8px 0}.pf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}.pf-grid label{display:grid;gap:5px;font-size:.85rem;font-weight:600}.pf-wide{grid-column:1/-1}.product-form input:not([type=checkbox]),.product-form select,.product-form textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);color:var(--ink);font:inherit;font-weight:400}.pf-checks{display:flex;flex-wrap:wrap;gap:18px;margin:14px 0}@media(max-width:600px){.pf-grid{grid-template-columns:1fr}}.pkgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.pkg{position:relative;border-radius:22px;padding:22px;color:#fff;background:#3288CC;overflow:hidden}.pkg-8{background:var(--lila)}.pkg-12{background:#2F41A0}.pkg::after{content:"";position:absolute;inset:auto 0 0;height:22px;opacity:.35;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14'%3E%3Cpath d='M0 7c6-6 18-6 24 0s18 6 24 0' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") repeat-x}.pkg-badge{display:inline-grid;place-items:center;width:54px;height:54px;border-radius:16px;background:var(--rosa);border:4px solid #fff;font:800 1.5rem var(--display)}.pkg h3{font-family:var(--serif);font-style:italic;font-size:1.6rem;margin:12px 0}.pkg ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pkg li{display:flex;justify-content:space-between;gap:10px;background:rgba(255,255,255,.16);border-radius:12px;padding:10px 12px}.pkg strong{font-size:1.1rem}.aquafit{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:center;border-radius:26px;padding:clamp(20px,4vw,40px);background:var(--rosa-soft)}.aquafit h2{margin:10px 0}.aquafit p{color:var(--muted)}.af-list{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:10px}.af-list li{background:var(--surface);color:var(--rosa-ink);border-radius:999px;padding:10px 16px;font-weight:700}.policies{display:grid;gap:10px}.policy{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:4px 18px}.policy summary{cursor:pointer;font-weight:700;padding:12px 0;display:flex;gap:10px;align-items:center}.policy summary span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--lila-soft);color:var(--lila-ink);font-size:.85rem}.policy p{color:var(--muted);margin:0 0 12px}@media(max-width:720px){.pkgs,.aquafit{grid-template-columns:1fr}}.rec-box{display:grid;grid-template-columns:1fr 1.2fr;gap:28px;border:1px solid var(--line);border-radius:26px;background:var(--surface);padding:clamp(18px,4vw,36px);box-shadow:var(--shadow)}.rec-intro h2{margin:10px 0}.rec-intro p{color:var(--muted)}.rec-form{display:grid;gap:12px}.rec-form textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:10px 12px;font:inherit}.rec-row{display:grid;grid-template-columns:1fr 120px;gap:12px}.rec-result:empty{display:none}.rec-card{border-radius:18px;background:var(--lila-soft);padding:16px}.rec-card h3{margin:0 0 4px;font-size:1.2rem}.rec-card .price{font-size:1.4rem;font-weight:700;color:var(--lila-ink);margin:0}.rec-card p{margin:8px 0}.rec-err{color:var(--bad);margin:0}@media(max-width:720px){.rec-box{grid-template-columns:1fr}.rec-row{grid-template-columns:1fr 1fr}}.req-list{display:grid;gap:12px}.req{border:1px solid var(--line);border-radius:18px;background:var(--surface);padding:16px 18px}.req-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}.req h3{margin:0;font-size:1.1rem}.req time{color:var(--muted);font-size:.82rem}.req dl{display:grid;grid-template-columns:140px 1fr;gap:6px 14px;margin:12px 0 0}.req dt{font-weight:700;font-size:.85rem}.req dd{margin:0;color:var(--muted)}.req .pill{background:var(--lila-soft);color:var(--lila-ink)}.req.unread{border-left:4px solid var(--rosa)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.toolbar .search{flex:1;min-width:200px;min-height:45px;border:1px solid var(--line);border-radius:999px;padding:10px 16px;background:var(--surface);color:var(--ink);font:inherit}@media(max-width:600px){.req dl{grid-template-columns:1fr}.req dt{margin-top:6px}}</style>
   <style>.order-filters{margin-bottom:12px}.order-status-options{margin-top:12px}.order-status-options .actions{margin-top:8px}.order-status-options summary{cursor:pointer}.order-filters [aria-pressed="true"]{background:var(--lila-soft);border-color:var(--lila-ink);color:var(--lila-ink)}</style>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="assets/usabilidad.css">
 </head>
 <body>
@@ -60,6 +61,11 @@
   const receiptLinks=new Map();
   const savingOrders=new Set();
   let orderFilter="all",hasLoaded=false,loading=false,loadFailed=false;
+  let accountId=null,authEpoch=0,orderRequest=0,searchTimer;
+  let orderPage=0,orderTotal=0,receiptTotal=0,newTotal=0;
+  const pageSize=50;
+  const allowedTransitions={recibido:["confirmado","cancelado"],confirmado:["pagado","cancelado"],
+    pagado:["entregado"],entregado:[],cancelado:["recibido"]};
   const orderStatuses={recibido:"Recibido",confirmado:"Confirmado",pagado:"Pagado",entregado:"Entregado",cancelado:"Cancelado"};
   const nextOrderAction={
     recibido:{status:"confirmado",label:"Confirmar pedido",done:"Pedido confirmado."},
@@ -71,36 +77,27 @@
   const money=n=>"₡"+Math.round(Number(n)||0).toLocaleString("en-US").replace(/,/g,".");
   const wa=t=>{const d=String(t||"").replace(/\D/g,"");return d.length>=8?`https://wa.me/${d.length===8?"506"+d:d}`:""};
   const receiptNeedsReview=order=>order.status==="confirmado"&&Boolean(order.receipt_path);
-  const searchText=value=>value.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").trim();
-  const reviewCount=()=>orders.filter(receiptNeedsReview).length;
-  function matchingOrders(){
-    const search=searchText(q);
-    return orders.filter(order=>(orderFilter==="all"||receiptNeedsReview(order))
-      &&searchText([order.number,order.customer_name,order.phone,order.status].join(" ")).includes(search));
-  }
+  const reviewCount=()=>receiptTotal;
+  function matchingOrders(){return orders.filter(order=>orderFilter==="all"||receiptNeedsReview(order))}
   function orderResultText(count){
-    if(count)return `${count} ${count===1?"pedido":"pedidos"}`;
-    if(!orders.length)return "Todavía no hay pedidos.";
-    if(orderFilter==="all")return "Ningún pedido coincide con la búsqueda.";
-    return reviewCount()?"Ningún comprobante por revisar coincide con la búsqueda.":"No hay comprobantes por revisar.";
+    if(count)return `${orderPage*pageSize+1}–${orderPage*pageSize+count} de ${orderTotal} pedidos`;
+    return orderFilter==="all"?"Ningún pedido coincide con la búsqueda.":"No hay comprobantes por revisar que coincidan con la búsqueda.";
   }
   function ordersTabLabel(){
-    const newCount=orders.filter(order=>order.status==="recibido").length;
-    const proofCount=reviewCount();
-    return `Pedidos (${newCount} nuevos${proofCount?` · ${proofCount} con comprobante`:""})`;
+    return `Pedidos (${newTotal} nuevos${receiptTotal?` · ${receiptTotal} con comprobante`:""})`;
   }
   function orderStatusFields(order,advanced=false){
     const next=nextOrderAction[order.status];
     return `<p><span class="pill" data-order-state>Estado · ${esc(orderStatuses[order.status]||order.status)}</span></p>
       ${next?`<button type="submit" class="btn btn-lila" data-quick-status="${next.status}">${next.label}</button>`:""}
-      <details class="order-status-options" ${advanced?"open":""}>
+      ${allowedTransitions[order.status]?.length?`<details class="order-status-options" ${advanced?"open":""}>
         <summary>Cambiar estado</summary>
         <div class="actions">
-          <label>Estado <select name="status">${Object.entries(orderStatuses).map(([status,label])=>
-            `<option value="${status}" ${order.status===status?"selected":""}>${label}</option>`).join("")}</select></label>
+          <label>Estado <select name="status">${[order.status,...allowedTransitions[order.status]].map(status=>
+            `<option value="${status}" ${order.status===status?"selected":""}>${orderStatuses[status]}</option>`).join("")}</select></label>
           <button class="btn btn-outline" type="submit">Guardar estado</button>
         </div>
-      </details>
+      </details>`:""}
       <p role="status" class="order-feedback"></p>`;
   }
   function orderReceiptView(order){
@@ -134,14 +131,15 @@
     return `${information}<button class="btn btn-outline" type="button" data-receipt-link="${esc(order.id)}">${order.receipt_link_expires_at?"Generar un nuevo enlace":"Generar enlace para el comprobante"}</button>`;
   }
   function orderAccountView(order){
-    if(order.account_id)return '<p class="muted" tabindex="-1">Pedido vinculado a una cuenta.</p>';
-    if(order.account_id===undefined)return "";
-    return `<details>
-      <summary>Vincular pedido a una cuenta</summary>
+    const action=order.account_id?"Corregir vínculo":"Vincular pedido a una cuenta";
+    return `${order.account_id?'<p class="muted" tabindex="-1">Pedido vinculado a una cuenta.</p>':""}<details>
+      <summary>${action}</summary>
       <form class="actions order-account-form" data-id="${esc(order.id)}">
-        <p>Verificá el correo con la persona que hizo el pedido.</p>
+        <p>Confirmá el correo con la persona que hizo el pedido usando el teléfono que figura arriba.</p>
         <label>Correo de la cuenta <input name="email" type="email" required></label>
-        <button class="btn btn-outline" type="submit">Vincular cuenta</button>
+        <label>Teléfono confirmado <input name="phone" inputmode="numeric" pattern="[0-9]{8}" required></label>
+        <label>Cómo verificaste el contacto <input name="reason" maxlength="300" required></label>
+        <button class="btn btn-outline" type="submit">${action}</button>
         <p class="error" role="status"></p>
       </form>
     </details>`;
@@ -155,14 +153,18 @@
   async function receiptAction(button){
     const {receiptDownload,receiptLink,receiptCopy}=button.dataset;
     const order=orders.find(item=>item.id===(receiptDownload||receiptLink||receiptCopy));
-    if(!order)return;
+    if(!order||!hasLoaded)return;
+    const epoch=authEpoch;
     const feedback=document.getElementById("panel-feedback");
     if(receiptLink&&order.receipt_link_expires_at&&!confirm("Al generar un nuevo enlace, el anterior dejará de funcionar. ¿Querés continuar?"))return;
     button.disabled=true;
     try{
       if(receiptLink){
         const token=randomToken();
-        const {data,error}=await sb.rpc("admin_issue_order_receipt_link",{p_order:order.id,p_hash:await hashToken(token)});
+        const hash=await hashToken(token);
+        if(epoch!==authEpoch)return;
+        const {data,error}=await sb.rpc("admin_issue_order_receipt_link",{p_order:order.id,p_hash:hash});
+        if(epoch!==authEpoch)return;
         if(error||!data)throw Error(error?.message||"No se pudo generar el enlace.");
         order.receipt_link_expires_at=data;
         const url=new URL("comprobante-pedido.html",location.href);
@@ -177,6 +179,7 @@
       }else{
         const {data,error}=await sb.storage.from("comprobantes-pago").download(order.receipt_path);
         if(error||!data)throw Error("No pudimos descargar el comprobante. Intentá de nuevo.");
+        if(epoch!==authEpoch)return;
         const url=URL.createObjectURL(data),link=document.createElement("a");
         const extensions={"image/jpeg":"jpg","image/png":"png","application/pdf":"pdf"};
         link.href=url;link.download=`${order.number}.${extensions[data.type]||"bin"}`;
@@ -198,6 +201,7 @@
       ["pedidos",ordersTabLabel()]
     ];
     const tabs=`<div class="tabs" role="tablist" aria-label="Solicitudes y pedidos">${choices.map(([id,label])=>`<button role="tab" id="tab-${id}" aria-controls="tab-content" tabindex="${tab===id?0:-1}" data-tab="${id}" aria-selected="${tab===id}">${label}</button>`).join("")}</div>`;
+    if(!hasLoaded)return;
     const isOrders=tab==="pedidos";
     const tools=`<div class="toolbar"><input class="search" id="q" type="search" placeholder="${isOrders?"Nombre, número o teléfono":"Buscar en esta bandeja"}" value="${esc(q)}" aria-label="${isOrders?"Buscar pedidos":"Buscar"}">${reloadButton()}</div>`;
     const filters=isOrders?`<div class="actions order-filters" role="group" aria-label="Filtrar pedidos">
@@ -237,9 +241,20 @@
       <p id="load-feedback" role="status">${loadFailed?"No pudimos actualizar la bandeja. Seguís viendo los últimos datos cargados.":""}</p>
       <p id="panel-feedback" role="status"></p>
       ${isOrders?`<p id="order-results" class="muted" role="status">${orderSummary}</p>`:""}
-      <div class="req-list">${body}</div></div>`;
+      <div class="req-list">${body}</div>
+      ${isOrders?`<div class="actions" aria-label="Páginas de pedidos">
+        <button type="button" class="btn btn-outline" data-order-page="-1" ${orderPage===0?"disabled":""}>Anterior</button>
+        <button type="button" class="btn btn-outline" data-order-page="1" ${(orderPage+1)*pageSize>=orderTotal?"disabled":""}>Siguiente</button>
+      </div>`:""}</div>`;
     const input=document.getElementById("q");
-    input.oninput=()=>{q=input.value;render({listOnly:true})};
+    input.oninput=()=>{
+      q=input.value;
+      if(!isOrders){render({listOnly:true});return}
+      clearTimeout(searchTimer);
+      orderRequest++;
+      orderPage=0;
+      searchTimer=setTimeout(refreshOrderPage,250);
+    };
   }
   function updateLoadStatus(message){
     const feedback=document.getElementById("load-feedback");
@@ -250,6 +265,56 @@
       button.textContent=loading?"Actualizando…":loadFailed?"Reintentar":"Actualizar";
     }
   }
+  function clearPanel(){
+    authEpoch++;orderRequest++;
+    clearTimeout(searchTimer);
+    hasLoaded=false;loading=false;loadFailed=false;
+    reqs=[];msgs=[];orders=[];q="";
+    orderPage=0;orderTotal=0;receiptTotal=0;newTotal=0;
+    receiptLinks.clear();
+    savingOrders.clear();
+    app.innerHTML='<p role="status">Ingresá con tu cuenta de profesora o soporte.</p><a class="btn btn-lila" href="clases.html#ingresar">Ingresar</a>';
+  }
+  function fetchOrderPage(){
+    const query=sb.rpc("panel_store_orders",{p_review:orderFilter==="receipts",p_search:tab==="pedidos"?q:""},{count:"exact"});
+    if(orderFilter==="receipts")query.order("receipt_received_at",{ascending:false,nullsFirst:false});
+    else query.order("created_at",{ascending:false});
+    return query.order("id",{ascending:false}).range(orderPage*pageSize,(orderPage+1)*pageSize-1);
+  }
+  const orderCount=status=>{
+    const query=sb.from("store_orders").select("id",{head:true,count:"exact"}).eq("status",status);
+    return status==="confirmado"?query.not("receipt_path","is",null):query;
+  };
+  async function refreshOrderPage(){
+    if(!hasLoaded||tab!=="pedidos")return;
+    const request=++orderRequest,epoch=authEpoch;
+    updateLoadStatus("Cargando pedidos…");
+    try{
+      const page=await fetchOrderPage();
+      if(request!==orderRequest||epoch!==authEpoch)return;
+      if(page.error)throw page.error;
+      orderTotal=page.count;
+      if(orderPage>0&&page.data.length===0){orderPage--;await refreshOrderPage();return}
+      orders=page.data;
+      const focus=document.activeElement,queryFocused=focus?.id==="q",pos=queryFocused?focus.selectionStart:null;
+      const button=focus?.dataset.orderPage?app.querySelector(`[data-order-page="${focus.dataset.orderPage}"]`):null;
+      if(queryFocused){
+        render({listOnly:true});
+        app.querySelector('[data-order-page="-1"]').disabled=orderPage===0;
+        app.querySelector('[data-order-page="1"]').disabled=(orderPage+1)*pageSize>=orderTotal;
+        if(pos!==null)focus.setSelectionRange(pos,pos);
+      }else{
+        render();
+        if(button)app.querySelector(`[data-order-page="${button.dataset.orderPage}"]:not(:disabled)`)?.focus();
+      }
+      updateLoadStatus("");
+    }catch{
+      if(request!==orderRequest||epoch!==authEpoch)return;
+      orders=[];orderTotal=0;
+      render({listOnly:true});
+      updateLoadStatus("No pudimos cargar los pedidos. Intentá actualizar la bandeja.");
+    }
+  }
   async function load(){
     if(loading)return;
     if(savingOrders.size){
@@ -257,22 +322,36 @@
       return;
     }
     loading=true;
+    const epoch=authEpoch;
+    let accessVerified=false;
     updateLoadStatus("Actualizando bandeja…");
     try{
       const {data:{session},error:sessionError}=await sb.auth.getSession();
+      if(epoch!==authEpoch)return;
       if(sessionError)throw sessionError;
-      if(!session){app.innerHTML='<div class="panel" style="max-width:560px"><h2>Ingresá para continuar</h2><p class="muted">Ingresá con tu cuenta de profesora o soporte en la página de clases.</p><a class="btn btn-lila" href="clases.html#ingresar">Ingresar</a></div>';return}
+      if(!session){clearPanel();return}
+      accountId=session.user.id;
       const {data:prof,error:profileError}=await sb.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
+      if(epoch!==authEpoch)return;
       if(profileError)throw profileError;
-      if(!["profe","soporte"].includes(prof?.role)){app.innerHTML='<div class="panel" style="max-width:560px"><h2>Sin acceso</h2><p class="muted">Esta página está disponible para cuentas de profesora y soporte.</p></div>';return}
-      const [recommendations,contact,waitlist,shop]=await Promise.all([
+      if(!["profe","soporte"].includes(prof?.role)){
+        clearPanel();
+        app.innerHTML='<div class="panel"><h2>Sin acceso</h2><p>Esta página está disponible para cuentas de profesora y soporte.</p></div>';
+        return;
+      }
+      accessVerified=true;
+      const request=orderRequest;
+      const [recommendations,contact,waitlist,shop,review,newOrders]=await Promise.all([
         sb.from("recommendation_requests").select("*").order("created_at",{ascending:false}).limit(300),
         sb.from("contact_messages").select("*").or("motivo.neq.Lista de espera,motivo.is.null").order("created_at",{ascending:false}).limit(300),
         sb.from("contact_messages").select("*").eq("motivo","Lista de espera").order("leido").order("created_at").limit(300),
-        sb.from("store_orders").select("*").order("created_at",{ascending:false}).limit(300)
+        fetchOrderPage(),orderCount("confirmado"),orderCount("recibido")
       ]);
-      if([recommendations,contact,waitlist,shop].some(response=>response.error))throw new Error("Falló la carga");
-      reqs=recommendations.data;msgs=[...contact.data,...waitlist.data];orders=shop.data;
+      if(epoch!==authEpoch)return;
+      if([recommendations,contact,waitlist,shop,review,newOrders].some(response=>response.error))throw new Error("Falló la carga");
+      reqs=recommendations.data;msgs=[...contact.data,...waitlist.data];
+      if(request===orderRequest){orders=shop.data;orderTotal=shop.count}
+      receiptTotal=review.count;newTotal=newOrders.count;
       const focus=document.activeElement;
       const restore=focus?.dataset.action==="reload"?'[data-action="reload"]'
         :focus?.id==="q"?"#q"
@@ -291,6 +370,8 @@
       }
       if(refreshed)updateLoadStatus("Bandeja actualizada.");
     }catch{
+      if(epoch!==authEpoch)return;
+      if(!accessVerified)clearPanel();
       loadFailed=true;
       loading=false;
       if(hasLoaded){
@@ -300,9 +381,16 @@
       }else{
         updateLoadStatus("No pudimos cargar la bandeja. Volvé a intentarlo.");
       }
-    }finally{loading=false;}
+    }finally{if(epoch===authEpoch)loading=false;}
   }
-  function selectTab(id){tab=id;q="";render();document.getElementById("tab-"+id).focus()}
+  function selectTab(id){
+    if(!hasLoaded)return;
+    clearTimeout(searchTimer);orderRequest++;
+    tab=id;q="";orderPage=0;
+    if(tab==="pedidos"){orders=[];orderTotal=0}
+    render();document.getElementById("tab-"+id).focus();
+    if(tab==="pedidos")void refreshOrderPage();
+  }
   app.addEventListener("keydown",e=>{
     const current=e.target.closest("[data-tab]");
     if(!current||!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
@@ -317,6 +405,7 @@
     if(loading){output.textContent="Esperá a que termine de actualizarse la bandeja.";return}
     const order=orders.find(item=>item.id===id);
     if(!order)return;
+    const epoch=authEpoch;
     const email=form.elements.email.value.trim();
     if(!confirm(`¿Vincular el pedido ${order.number} a ${email}?`))return;
     const button=form.querySelector("button");
@@ -324,20 +413,26 @@
     button.disabled=true;
     output.textContent="Vinculando cuenta…";
     try{
-      const {data,error}=await sb.rpc("admin_link_store_order",{p_order:id,p_email:email});
+      const {data,error}=await sb.rpc("admin_link_store_order",{
+        p_order:id,p_email:email,p_phone:form.elements.phone.value.trim(),p_previous:order.account_id,
+        p_reason:form.elements.reason.value.trim()
+      });
+      if(epoch!==authEpoch)return;
       if(error||!data)throw Error(error?.code==="P0001"?error.message:"No pudimos vincular el pedido. Intentá de nuevo.");
-      order.account_id=data;
-      const container=app.querySelector(`.order-account-form[data-id="${CSS.escape(id)}"]`)?.closest(".order-account");
-      if(container){
-        const focused=container.contains(document.activeElement)||document.activeElement===document.body;
-        container.innerHTML=orderAccountView(order);
-        if(focused)container.querySelector("p").focus();
+      Object.assign(order,data);
+      receiptLinks.delete(id);
+      const container=form.closest(".req");
+      if(container?.isConnected){
+        container.querySelector(".order-account").innerHTML=orderAccountView(order);
+        container.querySelector(".order-receipt").innerHTML=orderReceiptView(order);
+        container.querySelector(".order-account p").focus();
         document.getElementById("panel-feedback").textContent="Pedido vinculado a la cuenta.";
       }
     }catch(error){
+      if(epoch!==authEpoch)return;
       const current=output.isConnected?output:document.getElementById("panel-feedback");
       if(current)current.textContent=error.message;
-    }finally{savingOrders.delete(id);button.disabled=false;}
+    }finally{if(epoch===authEpoch)savingOrders.delete(id);button.disabled=false;}
   }
   function showOrderChange(order,source,message){
     if(tab!=="pedidos")return;
@@ -352,7 +447,7 @@
       const restoreFocus=card.contains(focus)||(card.contains(source)&&focus===document.body);
       if(visible){
         if(source.matches(".order-status")){
-          const open=current.querySelector(".order-status-options").open;
+          const open=current.querySelector(".order-status-options")?.open;
           const statusFocus=current.contains(focus)||(current===source&&focus===document.body);
           current.innerHTML=orderStatusFields(order,open);
           if(statusFocus)(current.querySelector("[data-quick-status]")||current.querySelector("summary"))?.focus();
@@ -375,6 +470,7 @@
     if(savingOrders.has(id))return;
     const order=orders.find(item=>item.id===id);
     if(!order)return;
+    const epoch=authEpoch;
     const output=form.querySelector("[role=status]");
     if(loading){output.textContent="Esperá a que termine de actualizarse la bandeja.";return}
     const note=form.elements.reason.value.trim();
@@ -384,14 +480,18 @@
     button.disabled=true;output.textContent="Guardando solicitud…";
     try{
       const {data,error}=await sb.rpc("admin_request_order_receipt_replacement",{p_order:id,p_path:path,p_note:note});
+      if(epoch!==authEpoch)return;
       if(error||!data)throw Error(error?.code==="P0001"?error.message:"No pudimos solicitar otro comprobante. Intentá de nuevo.");
+      receiptTotal=Math.max(0,receiptTotal-1);
+      if(orderFilter==="receipts")orderTotal=Math.max(0,orderTotal-1);
       Object.assign(order,{account_receipt_slot:data,receipt_review_note:note,receipt_path:null,receipt_received_at:null,receipt_link_expires_at:null});
       receiptLinks.delete(id);
       showOrderChange(order,form,"Se solicitó otro comprobante.");
     }catch(error){
+      if(epoch!==authEpoch)return;
       const current=output.isConnected?output:document.getElementById("panel-feedback");
       if(current)current.textContent=error.message;
-    }finally{savingOrders.delete(id);button.disabled=false;}
+    }finally{if(epoch===authEpoch)savingOrders.delete(id);button.disabled=false;}
   }
   app.addEventListener("submit",async e=>{
     if(e.target.matches(".order-replacement-form")){e.preventDefault();await requestOrderReplacement(e.target);return}
@@ -409,41 +509,72 @@
     if(button.dataset.quickStatus&&quick?.status!==button.dataset.quickStatus)return;
     const status=quick?.status||form.elements.status.value;
     if(status===previous){output.textContent="El pedido ya está en ese estado.";return}
-    if(status==="pagado"&&previous!=="pagado"&&!confirm("¿Verificaste el depósito en el banco?"))return;
+    const bankVerified=status==="pagado"&&confirm("¿Verificaste el depósito en el banco, incluido si llegó por WhatsApp?");
+    if(status==="pagado"&&!bankVerified)return;
+    const epoch=authEpoch;
     savingOrders.add(id);
     button.disabled=true;output.textContent="Guardando…";
     try{
-      let update=sb.from("store_orders").update({status}).eq("id",id).eq("status",previous);
-      if(status==="pagado"&&order.account_receipt_slot){
-        update=update.eq("account_receipt_slot",order.account_receipt_slot);
-        update=order.receipt_path?update.eq("receipt_path",order.receipt_path):update.is("receipt_path",null);
-      }
-      const {data,error}=await update.select("id").maybeSingle();
-      if(error)throw new Error("No se pudo guardar el estado. Intentá de nuevo.");
-      if(!data)throw new Error("El pedido cambió. Actualizá la bandeja e intentá de nuevo.");
-      orders=orders.map(o=>o.id===id?{...o,status}:o);
-      showOrderChange(orders.find(o=>o.id===id),form,quick?.done||"Estado guardado.");
+      const {data,error}=await sb.rpc("admin_set_order_status",{
+        p_order:id,p_previous:previous,p_status:status,p_revision:order.account_receipt_slot,
+        p_path:order.receipt_path,p_bank_verified:bankVerified
+      });
+      if(epoch!==authEpoch)return;
+      if(error||!data)throw Error(error?.code==="P0001"?error.message:"No se pudo guardar el estado. Intentá de nuevo.");
+      const reviewDelta=Number(receiptNeedsReview(data))-Number(receiptNeedsReview(order));
+      receiptTotal=Math.max(0,receiptTotal+reviewDelta);
+      if(orderFilter==="receipts")orderTotal=Math.max(0,orderTotal+reviewDelta);
+      newTotal=Math.max(0,newTotal+Number(status==="recibido")-Number(previous==="recibido"));
+      Object.assign(order,data);
+      if(status==="cancelado"||status==="recibido")receiptLinks.delete(id);
+      showOrderChange(order,form,quick?.done||"Estado guardado.");
     }catch(error){
+      if(epoch!==authEpoch)return;
       const current=output.isConnected?output:document.getElementById("panel-feedback");
       if(current)current.textContent=error instanceof TypeError?"No se pudo guardar el estado. Intentá de nuevo.":error.message;
-    }finally{savingOrders.delete(id);button.disabled=false;}
+    }finally{if(epoch===authEpoch)savingOrders.delete(id);button.disabled=false;}
   });
   app.addEventListener("click",async e=>{const el=e.target.closest("button");if(!el)return;
     if(el.dataset.receiptCopy||el.dataset.receiptLink||el.dataset.receiptDownload){await receiptAction(el);return}
     if(el.dataset.tab){selectTab(el.dataset.tab);return}
+    if(el.dataset.orderPage){
+      if(loading||savingOrders.size||el.disabled)return;
+      orderPage+=Number(el.dataset.orderPage);await refreshOrderPage();return;
+    }
     if(el.dataset.orderFilter){
+      if(loading||savingOrders.size||el.dataset.orderFilter===orderFilter)return;
       orderFilter=el.dataset.orderFilter;
+      orderPage=0;orders=[];orderTotal=0;
       render();
       app.querySelector(`[data-order-filter="${orderFilter}"]`)?.focus();
-      return;
+      await refreshOrderPage();return;
     }
     if(el.dataset.action==="reload"){load();return}
     if(el.dataset.read){
       el.disabled=true;
       const {data,error}=await sb.from("contact_messages").update({leido:true}).eq("id",el.dataset.read).select("id").maybeSingle();
+      if(!el.isConnected)return;
       if(error||!data){el.disabled=false;document.getElementById("panel-feedback").textContent="No se pudo guardar el cambio.";return}
       msgs=msgs.map(m=>m.id===el.dataset.read?{...m,leido:true}:m);render();return}
-    const id=el.dataset.delReq||el.dataset.delMsg;if(id&&confirm("¿Eliminar este registro?")){const t=el.dataset.delReq?"recommendation_requests":"contact_messages";const {error}=await sb.from(t).delete().eq("id",id);if(!error){reqs=reqs.filter(r=>r.id!==id);msgs=msgs.filter(m=>m.id!==id);render()}}});
+    const id=el.dataset.delReq||el.dataset.delMsg;if(id&&confirm("¿Eliminar este registro?")){const t=el.dataset.delReq?"recommendation_requests":"contact_messages";const {error}=await sb.from(t).delete().eq("id",id);if(!error&&el.isConnected){reqs=reqs.filter(r=>r.id!==id);msgs=msgs.filter(m=>m.id!==id);render()}}});
+  sb.auth.onAuthStateChange((event,session)=>{
+    const nextId=session?.user?.id||null;
+    if(event==="SIGNED_OUT"||nextId!==accountId){
+      clearPanel();
+      accountId=nextId;
+      if(nextId)setTimeout(load,0);
+    }
+  });
+  document.addEventListener("visibilitychange",async()=>{
+    if(document.visibilityState!=="visible"||!accountId)return;
+    const epoch=authEpoch;
+    try{
+      const {data,error}=await sb.from("profiles").select("role").eq("id",accountId).maybeSingle();
+      if(epoch!==authEpoch)return;
+      if(error||!["profe","soporte"].includes(data?.role)){clearPanel();return}
+      void load();
+    }catch{if(epoch===authEpoch)clearPanel()}
+  });
   load();})();
   </script>
 </body>
