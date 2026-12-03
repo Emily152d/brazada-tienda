@@ -18,8 +18,8 @@ const headers = {
 };
 const reply = (value: object, status = 200) => Response.json(value, { status, headers });
 
-async function sha256(token: string) {
-  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
+async function sha256(content: BufferSource) {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", content));
   return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
@@ -100,7 +100,15 @@ Deno.serve(async request => {
     return await response.json();
   }
 
-  async function saveFile(path: string, file: File) {
+  async function storedDigest(path: string) {
+    const response = await fetch(new URL(`/storage/v1/object/${bucket}/${path}`, dbUrl), {
+      headers: serviceAuth, signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) throw Error(`Storage: ${response.status}`);
+    return sha256(await response.arrayBuffer());
+  }
+
+  async function saveFile(path: string, file: File, digest: string) {
     const upload = await fetch(new URL(`/storage/v1/object/${bucket}/${path}`, dbUrl), {
       method: "POST",
       headers: { ...serviceAuth, "Content-Type": file.type, "Cache-Control": "no-cache", "x-upsert": "false" },
@@ -111,7 +119,7 @@ Deno.serve(async request => {
     const response = await upload.json().catch(() => ({}));
     const duplicate = upload.status === 409 || String(response.statusCode) === "409" ||
       response.error === "Duplicate" || /already exists/i.test(response.message || "");
-    if (!duplicate) throw Error(`Storage: ${upload.status}`);
+    if (!duplicate || await storedDigest(path) !== digest) throw Error(`Storage: ${upload.status}`);
   }
 
   try {
@@ -131,11 +139,13 @@ Deno.serve(async request => {
       if (!details.ok) throw Error(`RPC account_order_receipt_details: ${details.status}`);
       const [receipt]: Receipt[] = await details.json();
       if (!receipt) return reply({ error: orderChanged }, 409);
-      if (receipt.received) return reply({ received: true });
       if (!receipt.upload_path) return reply({ error: orderChanged }, 409);
       if (!file || !await validFile(file)) return reply({ error: "Elegí un JPG, PNG o PDF válido de hasta 2 MB." }, 400);
-      await saveFile(receipt.upload_path, file);
-      const saved = await rpc("submit_account_order_receipt", params, credentials);
+      const digest = await sha256(await file.arrayBuffer());
+      if (receipt.received) return await storedDigest(receipt.upload_path) === digest
+        ? reply({ received: true }) : reply({ error: "Ya se recibió un archivo distinto para este pedido." }, 409);
+      await saveFile(`${receipt.upload_path}/${digest}`, file, digest);
+      const saved = await rpc("submit_account_order_receipt", { ...params, p_digest: digest }, credentials);
       if (saved.status === 401 || saved.status === 403) return reply({ error: "Ingresá de nuevo para adjuntar el comprobante." }, 401);
       if (!saved.ok) throw Error(`RPC submit_account_order_receipt: ${saved.status}`);
       if (!await saved.json()) return reply({ error: orderChanged }, 409);
@@ -145,15 +155,18 @@ Deno.serve(async request => {
     if (typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) {
       return reply({ error: unavailable }, 404);
     }
-    const hash = await sha256(token);
+    const hash = await sha256(new TextEncoder().encode(token));
     const [link] = await rpcData<Link[]>("order_receipt_link_details", { p_hash: hash });
     if (!link) return reply({ error: unavailable }, 404);
     const shipment = { number: link.order_number, total: link.order_total, received: link.received };
-    if (!multipart || link.received) return reply(shipment);
+    if (!multipart) return reply(shipment);
     if (!link.upload_path) return reply({ error: unavailable }, 404);
     if (!file || !await validFile(file)) return reply({ error: "Elegí un JPG, PNG o PDF válido de hasta 2 MB." }, 400);
-    await saveFile(link.upload_path, file);
-    const recorded = await rpcData<boolean>("store_order_receipt_submit", { p_hash: hash, p_path: link.upload_path });
+    const digest = await sha256(await file.arrayBuffer());
+    if (link.received) return await storedDigest(link.upload_path) === digest
+      ? reply(shipment) : reply({ error: "Ya se recibió un archivo distinto para este pedido." }, 409);
+    await saveFile(`${link.upload_path}/${digest}`, file, digest);
+    const recorded = await rpcData<boolean>("record_link_order_receipt", { p_hash: hash, p_digest: digest });
     if (!recorded) return reply({ error: unavailable }, 404);
     return reply({ ...shipment, received: true });
   } catch (error) {

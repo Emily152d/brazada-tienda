@@ -1,0 +1,4 @@
+project_id = "brazada"
+
+[auth]
+minimum_password_length = 8

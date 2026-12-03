@@ -2,6 +2,7 @@
 <html lang="es-CR">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-per2ZjAtVm02WYIMtCQ3Ux9LhMOc1Ehdy8G1gNCbZmw=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://zdrtfhnppwvoxnphfnkg.supabase.co; connect-src 'self' https://zdrtfhnppwvoxnphfnkg.supabase.co; manifest-src 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Gafas, gorras, tablas y equipo de natación recomendados por tu profe en Costa Rica. Hacé tu pedido por WhatsApp y pagá con SINPE Móvil.">
   <meta property="og:type" content="website">
@@ -460,7 +461,7 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
   <script>
     "use strict";
 
@@ -696,7 +697,7 @@
       close.disabled=true;
       const fields=Array.from(form.elements).filter(field=>field!==button&&!field.disabled);
       fields.forEach(field=>field.disabled=true);
-      let orderNo,total,savedToAccount=false;
+      let orderNo,total,savedToAccount=false,recovered=false;
       try{
         if(!shopAuth)throw Error("No pudimos verificar la sesión.");
         const {data:auth,error:authError}=await shopAuth.auth.getSession();
@@ -704,17 +705,39 @@
         const current=auth.session;
         const headers={apikey:SUPABASE_KEY,"Content-Type":"application/json"};
         if(current?.access_token)headers.Authorization="Bearer "+current.access_token;
-        const signature=JSON.stringify([current?.user?.id||null,payload]);
-        if(state.orderAttempt?.signature!==signature)state.orderAttempt={signature,id:crypto.randomUUID()};
-        const res=await fetch(new URL("/rest/v1/rpc/submit_store_order",PRODUCTS_URL),{
-          method:"POST",headers,body:JSON.stringify({...payload,p_id:state.orderAttempt.id})
-        });
-        const result=await res.json();
-        if(!res.ok){
-          if(result.code==="P0001")throw Error(result.message);
-          throw Error("No pudimos registrar el pedido. Intentá de nuevo.");
+        const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",
+          new TextEncoder().encode(JSON.stringify(value)))),byte=>byte.toString(16).padStart(2,"0")).join("");
+        const basket=payload.p_items.map(({id,color,size,qty})=>JSON.stringify([id,color,size,qty])).sort();
+        const key="brazada.order-attempt."+await hash([current?.user?.id||null,basket]);
+        const {p_items,...checkout}=payload;
+        const signature=await hash(checkout);
+        let stored;
+        try{stored=JSON.parse(sessionStorage.getItem(key)||"null")}catch{}
+        const fresh=attempt=>attempt&&Date.now()-attempt.createdAt<86400000;
+        const attempt=fresh(stored)?stored:fresh(state.orderAttempt)&&state.orderAttempt.key===key?state.orderAttempt:
+          {key,id:crypto.randomUUID(),signature,createdAt:Date.now()};
+        state.orderAttempt=attempt;
+        try{
+          for(let i=sessionStorage.length-1;i>=0;i--){
+            const entry=sessionStorage.key(i);
+            if(entry?.startsWith("brazada.order-attempt.")&&!fresh(JSON.parse(sessionStorage.getItem(entry))))sessionStorage.removeItem(entry);
+          }
+          sessionStorage.setItem(key,JSON.stringify(attempt));
+        }catch{}
+        async function orderRpc(name,args){
+          const res=await fetch(new URL("/rest/v1/rpc/"+name,PRODUCTS_URL),{
+            method:"POST",headers,body:JSON.stringify(args),signal:AbortSignal.timeout(15000)
+          });
+          const result=await res.json();
+          if(!res.ok)throw Error(result.code==="P0001"?result.message:"No pudimos registrar el pedido. Intentá de nuevo.");
+          return result[0];
         }
-        [{order_number:orderNo,order_total:total}]=result;
+        // Si cambió el formulario, se consulta el mismo intento antes de reenviarlo.
+        recovered=attempt.signature!==signature;
+        const previous=recovered?await orderRpc("recover_store_order",{p_id:attempt.id}):null;
+        const order=previous||await orderRpc("submit_store_order",{...payload,p_id:attempt.id});
+        if(!order?.order_number)throw Error("No pudimos registrar el pedido. Intentá de nuevo.");
+        ({order_number:orderNo,order_total:total}=order);
         savedToAccount=Boolean(current?.access_token);
       }catch(error){
         const output=$("#order-error");
@@ -736,10 +759,11 @@
         progress.textContent="";
       }
       const lines=payload.p_items.map(line=>{const p=findProduct(line.id);return `${line.qty} × ${p.nombre} (${line.color}${line.size?`, ${line.size}`:""}) ${money(p.precio*line.qty)}`;});
-      const msg=["Hola, quiero confirmar este pedido de Emily Natación.",`Pedido: ${orderNo}`,"",...lines,"",`Subtotal: ${money(subtotal())}`,`Entrega: ${d.nombre} ${d.costo?money(d.costo):"Gratis"}`,`Total: ${money(total)}`,"",`Nombre: ${name}`,`Teléfono: ${phone}`,...(d.direccion?[`Dirección: ${address}`]:[]),...(notes?[`Notas: ${notes}`]:[]),"",savedToAccount?"Pago por SINPE Móvil. Voy a adjuntar el comprobante en Mis pedidos.":"Pago por SINPE Móvil. Compartime el enlace para adjuntar el comprobante."].join("\n");
+      const msg=recovered?`Hola Emily, quiero confirmar el pedido ${orderNo} por ${money(total)}.`:["Hola, quiero confirmar este pedido de Emily Natación.",`Pedido: ${orderNo}`,"",...lines,"",`Subtotal: ${money(subtotal())}`,`Entrega: ${d.nombre} ${d.costo?money(d.costo):"Gratis"}`,`Total: ${money(total)}`,"",`Nombre: ${name}`,`Teléfono: ${phone}`,...(d.direccion?[`Dirección: ${address}`]:[]),...(notes?[`Notas: ${notes}`]:[]),"",savedToAccount?"Pago por SINPE Móvil. Voy a adjuntar el comprobante en Mis pedidos.":"Pago por SINPE Móvil. Compartime el enlace para adjuntar el comprobante."].join("\n");
       const base=CONFIG.whatsapp?`https://wa.me/${encodeURIComponent(CONFIG.whatsapp)}`:"https://wa.me/";
       state.order={number:orderNo,total,savedToAccount,message:msg,wa:`${base}?text=${encodeURIComponent(msg)}`};
       cart=[];saveCart();renderCount();
+      try{sessionStorage.removeItem(state.orderAttempt.key)}catch{}
       state.formData=null;state.orderAttempt=null;state.removed=null;
       state.view="listo";renderCart();if($("#cart-dialog").open)$("#cart-title").focus();
     }

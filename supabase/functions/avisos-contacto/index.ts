@@ -16,10 +16,9 @@ Deno.serve(async (request) => {
   const dbUrl = Deno.env.get("SUPABASE_URL");
   const resendKey = Deno.env.get("RESEND_API_KEY");
   const recipient = Deno.env.get("CONTACT_ALERT_TO");
-  if (!serviceKey || !dbUrl || !recipient) {
+  if (!serviceKey || !dbUrl) {
     return reply("Configuración incompleta", 503);
   }
-  if (!resendKey) return reply("Avisos sin activar");
 
   // Supabase REST usa la credencial de servidor. La clave nunca sale al navegador.
   async function database<T>(
@@ -41,6 +40,24 @@ Deno.serve(async (request) => {
     if (!result.ok) throw Error(`Base de datos: ${result.status}`);
     return await result.json();
   }
+
+  // El trabajo privado ya corre todos los días y usa la API para borrar binarios.
+  try {
+    const objects = await database<{ name: string }[]>("rpc/orphan_order_receipts", {}, {}, "POST");
+    if (objects.length) {
+      const removed = await fetch(new URL("/storage/v1/object/comprobantes-pago", dbUrl), {
+        method: "DELETE",
+        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ prefixes: objects.map(({ name }) => name) }),
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!removed.ok) throw Error(`Storage: ${removed.status}`);
+    }
+  } catch {
+    console.error("No se pudieron limpiar los comprobantes vencidos.");
+  }
+  if (!recipient) return reply("Configuración incompleta", 503);
+  if (!resendKey) return reply("Avisos sin activar");
 
   async function sendEmail(subject: string, message: string, idempotencyKey: string) {
     // https://resend.com/docs/dashboard/emails/idempotency-keys
