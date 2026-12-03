@@ -3,8 +3,12 @@
 // Desplegar: supabase secrets set LOVABLE_API_KEY=... && supabase functions deploy recomendar --no-verify-jwt
 const GATEWAY = "https://ai.gateway.lovable.dev/v1/responses";
 const MODEL = "openai/gpt-6-astra";
+const origin = "https://emilynatacion.com";
+const maxBody = 32 * 1024;
 const CORS = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": origin,
+  "Vary": "Origin",
+  "Cache-Control": "no-store",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -45,7 +49,7 @@ const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 async function db(path: string, init: RequestInit = {}) {
   if (!SB_URL || !SB_KEY) throw new Error("db no configurada");
-  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { ...init, headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", ...(init.headers || {}) } });
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(5000), ...init, headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", ...(init.headers || {}) } });
   if (!r.ok) throw new Error(`db ${r.status}`);
   return r.status === 204 || init.method === "POST" ? null : r.json();
 }
@@ -58,13 +62,46 @@ function json(body: unknown, status = 200) {
 const clip = (v: unknown, n = 600) => String(v ?? "").slice(0, n);
 
 Deno.serve(async (req) => {
+  if (req.headers.get("origin") !== origin) return json({ error: "Origen no permitido." }, 403);
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
-  const key = Deno.env.get("LOVABLE_API_KEY");
-  if (!key) return json({ error: "El recomendador no está configurado." }, 500);
-
+  if (Number(req.headers.get("content-length")) > maxBody) return json({ error: "La solicitud es demasiado larga." }, 413);
+  if (req.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return json({ error: "Se esperaba JSON." }, 415);
+  }
   let body: any;
-  try { body = await req.json(); } catch { return json({ error: "Solicitud inválida." }, 400); }
+  try {
+    let size = 0;
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    const reader = req.body?.getReader();
+    if (!reader) return json({ error: "Solicitud inválida." }, 400);
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBody) {
+        void reader.cancel();
+        return json({ error: "La solicitud es demasiado larga." }, 413);
+      }
+      chunks.push(new Uint8Array(value));
+    }
+    body = await new Response(new Blob(chunks)).json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Solicitud inválida." }, 400);
+  } catch {
+    return json({ error: "Solicitud inválida." }, 400);
+  }
+  const key = Deno.env.get("LOVABLE_API_KEY");
+  if (!key || !SB_URL || !SB_KEY) return json({ error: "El recomendador no está configurado." }, 503);
+  try {
+    const quota = await fetch(`${SB_URL}/rest/v1/rpc/take_recommendation_quota`, {
+      method: "POST", headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json" },
+      body: "{}", signal: AbortSignal.timeout(5000)
+    });
+    if (quota.status === 429) return json({ error: "Hay muchas consultas. Probá más tarde." }, 429);
+    if (!quota.ok || await quota.json() !== true) return json({ error: "El recomendador no está disponible." }, 503);
+  } catch {
+    return json({ error: "El recomendador no está disponible." }, 503);
+  }
   const tipo = body?.tipo === "productos" ? "productos" : "paquete";
 
   let instructions: string, input: string;
@@ -85,42 +122,51 @@ Deno.serve(async (req) => {
     input = `Necesidades del cliente: ${clip(body.necesidad, 800)}`;
   }
 
-  const upstream = await fetch(GATEWAY, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "X-Lovable-AIG-SDK": "fetch" },
-    body: JSON.stringify({
-      model: MODEL, instructions, input, stream: true, store: false,
-      reasoning: { effort: "low" },
-      text: { format: { type: "json_schema", name: tipo, strict: true, schema: schemas[tipo] } },
-    }),
-  });
-  if (!upstream.ok || !upstream.body) {
-    const status = upstream.status;
-    const msg = status === 429 ? "Hay muchas consultas en este momento. Probá de nuevo en un minuto."
-      : status === 402 ? "El recomendador no está disponible por ahora."
-      : "No pudimos generar la recomendación.";
-    return json({ error: msg }, status === 429 || status === 402 || status === 403 ? status : 502);
-  }
-
-  // Leer el stream SSE y acumular el texto final.
-  const reader = upstream.body.getReader();
-  const dec = new TextDecoder();
-  let buf = "", text = "", refused = false;
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buf += dec.decode(value, { stream: true });
-    let i;
-    while ((i = buf.indexOf("\n\n")) >= 0) {
-      const frame = buf.slice(0, i); buf = buf.slice(i + 2);
-      const data = frame.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).join("");
-      if (!data || data === "[DONE]") continue;
-      try {
-        const ev = JSON.parse(data);
-        if (ev.type === "response.output_text.delta") text += ev.delta;
-        if (ev.type === "response.refusal.delta") refused = true;
-      } catch { /* frame parcial */ }
+  const timeout = AbortSignal.timeout(20000);
+  let text = "", refused = false;
+  try {
+    const upstream = await fetch(GATEWAY, {
+      method: "POST",
+      signal: timeout,
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "X-Lovable-AIG-SDK": "fetch" },
+      body: JSON.stringify({
+        model: MODEL, instructions, input, stream: true, store: false,
+        reasoning: { effort: "low" },
+        text: { format: { type: "json_schema", name: tipo, strict: true, schema: schemas[tipo] } },
+      }),
+    });
+    if (!upstream.ok || !upstream.body) {
+      const status = upstream.status;
+      const msg = status === 429 ? "Hay muchas consultas en este momento. Probá de nuevo en un minuto."
+        : status === 402 ? "El recomendador no está disponible por ahora."
+        : "No pudimos generar la recomendación.";
+      return json({ error: msg }, status === 429 || status === 402 || status === 403 ? status : 502);
     }
+
+    // Leer el stream SSE y acumular el texto final.
+    const reader = upstream.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "", received = 0;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      received += value.byteLength;
+      if (received > 128 * 1024) { void reader.cancel(); return json({ error: "La recomendación no se pudo completar." }, 502); }
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const frame = buf.slice(0, i); buf = buf.slice(i + 2);
+        const data = frame.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).join("");
+        if (!data || data === "[DONE]") continue;
+        try {
+          const ev = JSON.parse(data);
+          if (ev.type === "response.output_text.delta") text += ev.delta;
+          if (ev.type === "response.refusal.delta") refused = true;
+        } catch { /* frame parcial */ }
+      }
+    }
+  } catch {
+    return json({ error: "No pudimos generar la recomendación." }, timeout.aborted ? 504 : 502);
   }
   if (refused || !text) return json({ error: "No pudimos generar la recomendación." }, 502);
   let out: any;
