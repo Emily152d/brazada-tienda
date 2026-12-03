@@ -2,7 +2,7 @@
 <html lang="es-CR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Cómo Emily Natación usa y protege tus datos, y su política de cambios y cancelaciones.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Emily Natación">
@@ -19,35 +19,37 @@
   <link rel="apple-touch-icon" href="assets/icono-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Emily Natación">
-  <meta name="theme-color" content="#6A2C95">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#00BDD6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#040205">
   <title>Privacidad y políticas · Emily Natación</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%236A2C95'/%3E%3Crect x='15' y='5' width='10' height='9' rx='3' fill='%23FF4DA4'/%3E%3Cpath d='M6 27c7-6 14 6 28 0' fill='none' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icono-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icono-oscuro-192.png" media="(prefers-color-scheme: dark)">
   <link rel="preload" href="assets/fonts/poppins-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/marca.css">
   <style>
-    :root{color-scheme:light;--bg:#F3FBFD;--surface:#FFF;--ink:#040205;--muted:#5B5370;--line:#D6EAF0;--lila:#6A2C95;--lila-ink:#6A2C95;--agua:#00BDD6}
-    @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#120B1F;--surface:#1B1230;--ink:#F2EDFA;--muted:#B4A9C9;--line:#33264D;--lila:#9C22C0;--lila-ink:#D9A8F2}}
+    :root{color-scheme:light;--bg:#F3FBFD;--surface:#FFF;--ink:#040205;--muted:#5B5370;--line:#D6EAF0;--lila:#6A2C95;--lila-ink:#6A2C95;--agua:#00BDD6;--header-bg:#00BDD6;--header-ink:#040205;--header-ink-hover:#472796}
+    @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#472796;--surface:#040205;--ink:#FFFFFF;--muted:#88B8E5;--line:#9C22C0;--lila:#9C22C0;--lila-ink:#FFF2C1;--agua:#00BDD6;--header-bg:#040205;--header-ink:#88B8E5;--header-ink-hover:#FFF2C1}}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Poppins","Poppins fallback",Arial,sans-serif}
     a{color:var(--lila-ink)}:focus-visible{outline:3px solid var(--agua);outline-offset:3px}::selection{background:#FF4DA4;color:#fff}
     .wrap{width:min(780px,100%);margin-inline:auto;padding-inline:max(16px,env(safe-area-inset-left))}
     header{background:var(--surface);border-bottom:1px solid var(--line)}
     .navrow{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-    .brand img{display:block;height:46px;width:auto}.back{font-weight:600;text-decoration:none}
+    .brand img{display:block;height:46px;width:auto}.back{font-weight:600;text-decoration:none}.header{position:sticky;top:0;z-index:20;background:var(--header-bg);border-bottom:1px solid color-mix(in srgb,var(--header-ink) 14%,transparent);backdrop-filter:blur(12px)}.header .back{color:var(--header-ink)}
     main{padding-block:clamp(36px,6vw,64px)}
     h1{font-size:clamp(2rem,5vw,3rem);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
     h2{font-size:1.3rem;letter-spacing:-.01em;margin:36px 0 8px}
     p,li{max-width:68ch}.updated{color:var(--muted);margin-top:0}
     ul{padding-left:1.2em}li{margin-bottom:6px}
     .rope{height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14' viewBox='0 0 48 14'%3E%3Cpath d='M0 7c6-6 18-6 24 0s18 6 24 0' fill='none' stroke='%2300BDD6' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x center/48px 14px}
-    footer{background:var(--surface);border-top:1px solid var(--line);padding-block:24px max(24px,env(safe-area-inset-bottom));font-size:.88rem;color:var(--muted)}
+    footer{background:var(--header-bg);border-top:1px solid color-mix(in srgb,var(--header-ink) 14%,transparent);padding-block:24px max(24px,env(safe-area-inset-bottom));font-size:.88rem;color:var(--header-ink)}
   </style>
   <link rel="stylesheet" href="assets/usabilidad.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
-  <header><div class="wrap navrow">
-    <a class="brand" href="index.html" aria-label="Emily Natación, tienda"><picture><source srcset="assets/logo-emily-blanco-sm.webp" media="(prefers-color-scheme: dark)"><img src="assets/logo-emily-sm.webp" width="240" height="122" alt="Emily Natación"></picture></a>
+  <header class="header"><div class="wrap navrow">
+    <a class="brand" href="index.html" aria-label="Emily Natación, tienda"><img src="assets/logo-emily-blanco-sm.webp" width="240" height="122" alt="Emily Natación"></a>
     <a class="back" href="clases.html">Volver a clases</a>
   </div></header>
   <main id="main" tabindex="-1" class="wrap">

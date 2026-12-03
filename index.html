@@ -19,9 +19,11 @@
   <link rel="apple-touch-icon" href="assets/icono-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Emily Natación">
-  <meta name="theme-color" content="#F4FAFC">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#00BDD6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#040205">
   <title>Tienda de natación en Costa Rica · Emily Natación</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%236A2C95'/%3E%3Crect x='15' y='5' width='10' height='9' rx='3' fill='%23FF4DA4'/%3E%3Cpath d='M6 27c7-6 14 6 28 0' fill='none' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icono-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icono-oscuro-192.png" media="(prefers-color-scheme: dark)">
   <link rel="preload" href="assets/fonts/poppins-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/marca.css">
@@ -32,6 +34,7 @@
       --lila:#6A2C95; --on-lila:#FFFFFF; --agua:#00BDD6; --lila-ink:#6A2C95; --agua-ink:#00707F;
       --lila-soft:#F2E8F8; --agua-soft:#DDF6F9; --on-accent:#040205;
       --rosa:#FF4DA4; --rosa-ink:#B0105F; --rosa-soft:#FFE3F1;
+      --header-bg:#00BDD6; --header-ink:#040205; --header-ink-hover:#472796;
       --hero-bg:#00BDD6; --hero-ink:#040205; --hero-accent:#472796;
       --display:"Poppins","Poppins fallback",Arial,sans-serif;
       --body:"Poppins","Poppins fallback",Arial,sans-serif;
@@ -42,10 +45,12 @@
     @media (prefers-color-scheme: dark) {
       :root {
         color-scheme:dark;
-        --bg:#120B1F; --surface:#1B1230; --tile:#231840; --ink:#F2EDFA; --muted:#B4A9C9; --line:#33264D;
-        --lila:#9C22C0; --lila-ink:#D9A8F2; --agua-ink:#5FDDEA; --lila-soft:#2D1A45; --agua-soft:#0F3440;
-        --rosa-ink:#FF8CC4; --rosa-soft:#3D1430;
-        --hero-bg:#2A1352; --hero-ink:#F2EDFA; --hero-accent:#00CAF2;
+        --bg:#472796; --surface:#040205; --tile:#040205; --ink:#FFFFFF; --muted:#88B8E5; --line:#9C22C0;
+        --lila:#9C22C0; --on-lila:#FFFFFF; --lila-ink:#FFF2C1; --agua:#00BDD6; --agua-ink:#00CAF2;
+        --lila-soft:#6A2C95; --agua-soft:#472796; --on-accent:#040205;
+        --rosa:#FF4DA4; --rosa-ink:#FF4DA4; --rosa-soft:#040205;
+        --hero-bg:#2F41A0; --hero-ink:#FFFFFF; --hero-accent:#FFF2C1;
+        --header-bg:#040205; --header-ink:#88B8E5; --header-ink-hover:#FFF2C1;
       }
     }
     * { box-sizing:border-box; }
@@ -64,7 +69,7 @@
     .forecast-home p { margin:0; font-size:.88rem; color:var(--muted); }
     .cart-test-notice { margin:0 0 12px; padding:10px 12px; border-radius:12px; background:var(--lila-soft); color:var(--ink); font-size:.875rem; }
     .announcement { background:var(--lila); color:var(--on-lila); text-align:center; padding:7px 16px; font-size:.78rem; letter-spacing:.02em; }
-    .header { position:sticky; top:0; z-index:20; background:color-mix(in srgb,var(--surface) 94%,transparent); border-bottom:1px solid var(--line); backdrop-filter:blur(12px); }
+    .header { position:sticky; top:0; z-index:20; background:var(--header-bg); border-bottom:1px solid color-mix(in srgb,var(--header-ink) 14%,transparent); backdrop-filter:blur(12px); }
     .navrow { min-height:70px; display:flex; align-items:center; justify-content:space-between; gap:18px; }
     .brand { display:inline-flex; align-items:center; gap:9px; color:var(--ink); text-decoration:none; font:800 1.55rem/1 var(--display); letter-spacing:-.045em; }
     .brand img { display:block; height:46px; width:auto; }
@@ -72,9 +77,10 @@
     .header-actions { display:flex; align-items:center; gap:clamp(6px,1vw,14px); }
     .account-entry { white-space:nowrap; padding-inline:clamp(10px,1.5vw,18px); font-size:.86rem; }
     .navlinks { display:flex; align-items:center; gap:clamp(12px,2.3vw,30px); }
-    .navlinks a { color:var(--muted); text-decoration:none; font-weight:600; font-size:.92rem; }
+    .navlinks a { color:var(--header-ink); text-decoration:none; font-weight:600; font-size:.92rem; }
     .filter-summary { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; }
-    .navlinks a:hover { color:var(--lila-ink); }
+    .navlinks a:hover { color:var(--header-ink-hover); }
+    .header .btn-outline, .header .cart-open { border-color:color-mix(in srgb,var(--header-ink) 30%,transparent); }
     .cart-open { border:1px solid var(--line); border-radius:999px; background:var(--surface); padding:9px 14px; display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer; white-space:nowrap; }
     .count { min-width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:var(--rosa); color:#040205; font-size:.75rem; }
     main { overflow:clip; }
@@ -176,11 +182,13 @@
     .faq summary:after { content:"+"; position:absolute; right:0; font-size:1.3rem; color:var(--agua-ink); top:10px; }
     .faq[open] summary:after { content:"−"; }
     .faq p { color:var(--muted); margin:0 0 17px; }
-    footer { background:var(--surface); border-top:1px solid var(--line); padding-block:30px max(25px,env(safe-area-inset-bottom)); }
+    footer { background:var(--header-bg); border-top:1px solid color-mix(in srgb,var(--header-ink) 14%,transparent); padding-block:30px max(25px,env(safe-area-inset-bottom)); }
     .footer-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:20px; }
     .footer-links { display:flex; flex-wrap:wrap; gap:16px; }
-    .footer-links a { color:var(--muted); font-size:.87rem; }
+    .footer-links a { color:var(--header-ink); font-size:.87rem; }
+    .footer-links a:hover { color:var(--header-ink-hover); }
     .fineprint { color:var(--muted); font-size:.8rem; margin:18px 0 0; }
+    footer .fineprint { color:var(--header-ink); }
 
     dialog { color:var(--ink); background:var(--surface); border:1px solid var(--line); padding:0; box-shadow:0 24px 80px rgba(0,0,0,.24); }
     dialog::backdrop { background:rgba(4,14,20,.58); backdrop-filter:blur(3px); }
@@ -327,13 +335,49 @@
 </style>
   <script src="assets/pronostico.js" defer></script>
   <link rel="stylesheet" href="assets/usabilidad.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SportsActivityLocation",
+        "@id": "https://emilynatacion.com/clases.html#negocio",
+        "name": "Emily Natación",
+        "description": "Clases de natación con la profe Emily Duncan en Curridabat, Tres Ríos y alrededores: bebés, niños, adultos y adultos mayores. Clases a domicilio y en Condominio Distrito San Juan.",
+        "url": "https://emilynatacion.com/clases.html",
+        "telephone": "+50683307672",
+        "areaServed": [
+          { "@type": "City", "name": "Curridabat" },
+          { "@type": "City", "name": "Tres Ríos" }
+        ],
+        "sameAs": ["https://www.instagram.com/emily.natacion"],
+        "founder": { "@id": "https://emilynatacion.com/entrenadora.html#emily" }
+      },
+      {
+        "@type": "Person",
+        "@id": "https://emilynatacion.com/entrenadora.html#emily",
+        "name": "Emily Duncan",
+        "jobTitle": "Entrenadora de natación",
+        "url": "https://emilynatacion.com/entrenadora.html",
+        "sameAs": ["https://www.instagram.com/emily.natacion"]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://emilynatacion.com/#sitio",
+        "name": "Emily Natación",
+        "url": "https://emilynatacion.com/",
+        "inLanguage": "es-CR"
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#inicio">Saltar al contenido</a>
   <aside class="announcement" aria-label="Aviso">Entrega gratis en clase · Pago por SINPE Móvil · Envíos a todo el país</aside>
   <header class="header">
     <div class="wrap navrow">
-      <a class="brand" href="#inicio" aria-label="Emily Natación, inicio"><picture><source srcset="assets/logo-emily-blanco-sm.webp" media="(prefers-color-scheme: dark)"><img src="assets/logo-emily-sm.webp" width="240" height="122" alt="Emily Natación"></picture></a>
+      <a class="brand" href="#inicio" aria-label="Emily Natación, inicio"><img src="assets/logo-emily-blanco-sm.webp" width="240" height="122" alt="Emily Natación"></a>
       <nav class="navlinks" aria-label="Navegación principal">
         <a href="#tienda">Tienda</a><a href="clases.html">Clases</a><a href="entrenadora.html">La profe</a><a href="contacto.html">Contacto</a>
       </nav>
@@ -440,7 +484,7 @@
   <footer>
     <div class="wrap">
       <div class="footer-row">
-        <div><a class="brand" href="#inicio"><picture><source srcset="assets/logo-emily-blanco-sm.webp" media="(prefers-color-scheme: dark)"><img src="assets/logo-emily-sm.webp" width="240" height="122" alt="Emily Natación"></picture></a><div class="fineprint">Tienda de natación en Costa Rica</div></div>
+        <div><a class="brand" href="#inicio"><img src="assets/logo-emily-blanco-sm.webp" width="240" height="122" alt="Emily Natación"></a><div class="fineprint">Tienda de natación en Costa Rica</div></div>
         <nav class="footer-links" aria-label="Enlaces del pie"><a href="#tienda">Tienda</a><a href="#como-comprar">Cómo comprar</a><a href="entrenadora.html">La profe</a><a href="#preguntas">Preguntas</a><a href="contacto.html">Contacto</a><a href="clases.html">Clases de natación</a><a href="https://www.instagram.com/emily.natacion" target="_blank" rel="noopener">Instagram @emily.natacion</a><a href="privacidad.html">Privacidad y cambios</a></nav>
       </div>
     </div>

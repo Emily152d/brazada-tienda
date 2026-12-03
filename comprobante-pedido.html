@@ -2,35 +2,62 @@
 <html lang="es-CR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <link rel="icon" href="assets/icono-192.png">
+  <meta name="description" content="Adjuntá el comprobante de SINPE Móvil de tu pedido de Emily Natación.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Emily Natación">
+  <meta property="og:locale" content="es_CR">
+  <link rel="canonical" href="https://emilynatacion.com/comprobante-pedido.html">
+  <meta property="og:url" content="https://emilynatacion.com/comprobante-pedido.html">
+  <meta property="og:title" content="Comprobante de pedido · Emily Natación">
+  <meta property="og:description" content="Adjuntá el comprobante de SINPE Móvil de tu pedido de Emily Natación.">
+  <meta property="og:image" content="https://emilynatacion.com/assets/og-emily.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Logo de Emily Natación y Emily Kids sobre fondo celeste con ondas">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="apple-touch-icon" href="assets/icono-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Emily Natación">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#00BDD6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#040205">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icono-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icono-oscuro-192.png" media="(prefers-color-scheme: dark)">
   <title>Comprobante de pedido · Emily Natación</title>
+  <link rel="preload" href="assets/fonts/poppins-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/marca.css">
   <style>
-    :root { color-scheme:light dark; --bg:#fffaff; --card:#f5eafa; --ink:#261833; --accent:#712795; --line:#d5b9e1; }
-    @media(prefers-color-scheme:dark){ :root { --bg:#160f23; --card:#211632; --ink:#f7edff; --accent:#edb9ff; --line:#725681; } }
+    :root { color-scheme:light; --bg:#F3FBFD; --surface:#FFFFFF; --tile:#E3F6FA; --ink:#040205; --muted:#5B5370; --line:#D6EAF0; --lila:#6A2C95; --on-lila:#FFFFFF; --agua:#00BDD6; --lila-ink:#6A2C95; --agua-ink:#00707F; --lila-soft:#F2E8F8; --agua-soft:#DDF6F9; --on-accent:#040205; --rosa:#FF4DA4; --rosa-ink:#B0105F; --rosa-soft:#FFE3F1; --serif:"Playfair Display","Playfair fallback",Georgia,serif; --header-bg:#00BDD6; --header-ink:#040205; --header-ink-hover:#472796; }
+    @media(prefers-color-scheme:dark){ :root { color-scheme:dark; --bg:#472796; --surface:#040205; --tile:#040205; --ink:#FFFFFF; --muted:#88B8E5; --line:#9C22C0; --lila:#9C22C0; --on-lila:#FFFFFF; --lila-ink:#FFF2C1; --agua:#00BDD6; --agua-ink:#00CAF2; --lila-soft:#6A2C95; --agua-soft:#472796; --on-accent:#040205; --rosa:#FF4DA4; --rosa-ink:#FF4DA4; --rosa-soft:#040205; --header-bg:#040205; --header-ink:#88B8E5; --header-ink-hover:#FFF2C1; } }
     * { box-sizing:border-box; }
-    body { margin:0; color:var(--ink); background:var(--bg); font:1rem/1.55 system-ui,sans-serif; }
-    header,main { width:min(100% - 2rem,37rem); margin-inline:auto; }
-    header { padding-block:1rem; }
-    main { padding:clamp(1rem,4vw,2rem); border:1px solid var(--line); background:var(--card); border-radius:18px; }
-    h1 { margin:0; font-size:clamp(1.6rem,5.5vw,2.45rem); line-height:1.15; }
-    a { color:var(--accent); }
+    body { margin:0; color:var(--ink); background:var(--bg); font:500 1rem/1.55 "Poppins","Poppins fallback",Arial,sans-serif; }
+    main { width:min(100% - 2rem,37rem); margin-inline:auto; }
+    header { background:var(--header-bg); border-bottom:1px solid color-mix(in srgb,var(--header-ink) 14%,transparent); }
+    header a { display:block; width:min(100% - 2rem,37rem); margin-inline:auto; padding-block:.6rem; }
+    header img { display:block; height:46px; width:auto; }
+    main { padding:clamp(1rem,4vw,2rem); border:1px solid var(--line); background:var(--surface); border-radius:18px; }
+    h1 { margin:0; font-size:clamp(1.6rem,5.5vw,2.45rem); line-height:1.15; font-weight:700; }
+    a { color:var(--lila-ink); }
     label { display:block; font-weight:700; }
     input { max-width:100%; min-height:44px; padding:.45rem .2rem; }
-    button { min-height:44px; padding:.5rem .9rem; border:1px solid var(--accent); border-radius:99px; font:inherit; font-weight:700; background:var(--accent); color:var(--bg); cursor:pointer; }
+    button { min-height:44px; padding:.5rem .9rem; border:1px solid var(--lila); border-radius:99px; font:inherit; font-weight:700; background:var(--lila); color:var(--on-lila); cursor:pointer; }
     button:disabled { opacity:.65; }
-    :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+    :focus-visible { outline:3px solid var(--agua); outline-offset:3px; }
     #error:empty, #status:empty { display:none; }
+    #whatsapp-help { display:none; }
+    #error:not(:empty) ~ #whatsapp-help { display:block; }
   </style>
 </head>
 <body>
-  <header><a href="index.html">Emily Natación</a></header>
+  <header><a href="index.html"><img src="assets/logo-emily-blanco-sm.webp" width="240" height="122" alt="Emily Natación, inicio"></a></header>
   <main>
     <h1>Comprobante de pedido</h1>
     <p id="status" role="status">Consultando el enlace…</p>
     <p id="error" role="alert"></p>
+    <p id="whatsapp-help">Si el enlace no te funciona, <a href="https://wa.me/50683307672" target="_blank" rel="noopener">escribile a Emily por WhatsApp</a> y te manda uno nuevo.</p>
     <button id="retry" type="button" hidden>Reintentar</button>
     <p id="order-details" hidden></p>
     <form id="receipt-form" hidden novalidate>
