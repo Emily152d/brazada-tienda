@@ -1,0 +1,11 @@
+/* Fuentes de marca autoalojadas (brandbook p.6 y p.10): Poppins y Playfair Display itálica, subconjunto latino (incluye ñ, tildes, ¿ y ¡). */
+@font-face{font-family:"Poppins";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/poppins-400.woff2) format("woff2")}
+@font-face{font-family:"Poppins";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/poppins-500.woff2) format("woff2")}
+@font-face{font-family:"Poppins";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/poppins-600.woff2) format("woff2")}
+@font-face{font-family:"Poppins";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/poppins-700.woff2) format("woff2")}
+@font-face{font-family:"Poppins";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/poppins-800.woff2) format("woff2")}
+@font-face{font-family:"Playfair Display";font-style:italic;font-weight:500 600;font-display:swap;src:url(fonts/playfair-italic.woff2) format("woff2")}
+/* Respaldos con métricas ajustadas (medidas en Chrome contra Arial y Times): evitan el salto de layout mientras llegan las fuentes. */
+@font-face{font-family:"Poppins fallback";font-weight:100 550;src:local("Arial"),local("ArialMT");size-adjust:113%;ascent-override:92.9%;descent-override:31%;line-gap-override:0%}
+@font-face{font-family:"Poppins fallback";font-weight:551 900;src:local("Arial Bold"),local("Arial-BoldMT");size-adjust:106.7%;ascent-override:98.4%;descent-override:32.8%;line-gap-override:0%}
+@font-face{font-family:"Playfair fallback";font-style:italic;src:local("Times New Roman Bold Italic"),local("TimesNewRomanPS-BoldItalicMT");size-adjust:106.7%;ascent-override:101.2%;descent-override:23.4%;line-gap-override:0%}

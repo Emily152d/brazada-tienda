@@ -11,20 +11,20 @@
   <meta property="og:url" content="https://emilynatacion.com/">
   <meta property="og:title" content="Emily Natación · Tienda de natación">
   <meta property="og:description" content="Equipo para nadar mejor, elegido por tu profe. Entrega en clase y envíos a todo Costa Rica.">
-  <meta property="og:image" content="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/og-emily.jpg">
+  <meta property="og:image" content="https://emilynatacion.com/assets/og-emily.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Logo de Emily Natación y Emily Kids sobre fondo celeste con ondas">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="apple-touch-icon" href="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/icono-180.png">
+  <link rel="apple-touch-icon" href="assets/icono-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Emily Natación">
   <meta name="theme-color" content="#F4FAFC">
-  <title>Emily Natación · Tienda de natación</title>
+  <title>Tienda de natación en Costa Rica · Emily Natación</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%236A2C95'/%3E%3Crect x='15' y='5' width='10' height='9' rx='3' fill='%23FF4DA4'/%3E%3Cpath d='M6 27c7-6 14 6 28 0' fill='none' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500;1,600&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/poppins-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/marca.css">
   <style>
     :root {
       color-scheme: light;
@@ -33,9 +33,9 @@
       --lila-soft:#F2E8F8; --agua-soft:#DDF6F9; --on-accent:#040205;
       --rosa:#FF4DA4; --rosa-ink:#B0105F; --rosa-soft:#FFE3F1;
       --hero-bg:#00BDD6; --hero-ink:#040205; --hero-accent:#472796;
-      --display:"Poppins", Arial, sans-serif;
-      --body:"Poppins", Arial, sans-serif;
-      --serif:"Playfair Display", Georgia, serif;
+      --display:"Poppins","Poppins fallback",Arial,sans-serif;
+      --body:"Poppins","Poppins fallback",Arial,sans-serif;
+      --serif:"Playfair Display","Playfair fallback",Georgia,serif;
       --gutter:max(16px, env(safe-area-inset-left));
       --shadow:0 14px 38px rgba(19,33,44,.09);
     }
@@ -102,6 +102,7 @@
         .hero-kids { position:absolute; right:max(0px,calc(50% - 215px)); top:-18px; z-index:2; width:min(132px,30%); height:auto; transform:rotate(9deg); filter:drop-shadow(0 10px 18px rgba(30,20,48,.18)); }
     .feature-card { width:min(310px,90%); background:var(--surface); border:1px solid rgba(255,255,255,.7); box-shadow:var(--shadow); border-radius:24px; padding:15px; transform:rotate(2deg); }
     .feature-art { border-radius:16px; background:var(--tile); overflow:hidden; }
+    .feature-art:empty { height:clamp(170px,27vw,300px); }
     .product-photo { display:block; width:100%; height:100%; object-fit:contain; }
     .feature-art .product-photo { height:clamp(170px,27vw,300px); }
     .modal-art .product-photo { height:auto; max-height: min(56vh,560px); }
@@ -144,7 +145,9 @@
     .tag.ultimas { background:#FFF0D6; color:#775018; }
     @media (prefers-color-scheme: dark) { .tag.ultimas { background:#42351D; color:#F2D38D; } }
     .card-body { padding:12px 13px 14px; }
-    .card-kicker { margin:0 0 3px; color:var(--muted); font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; }
+    #catalog-status.is-loading { min-height:640px; }
+    @media (min-width:1000px) { #catalog-status.is-loading { min-height:420px; } }
+    .card-kicker { margin:0 0 3px; color:var(--muted); font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; }
     .product-card h3 { font-size:1.04rem; line-height:1.15; margin:3px 0 5px; overflow-wrap:anywhere; }
     .product-short { color:var(--muted); font-size:.8rem; line-height:1.35; min-height:2.15em; margin:0 0 9px; }
     .card-price { font:700 1.15rem/1.2 var(--display); }
@@ -275,7 +278,7 @@
       .card-body { padding:10px; }
       .product-card h3 { font-size:.95rem; }
       .product-short { font-size:.75rem; }
-      .tag { top:7px;left:7px;font-size:.6rem; }
+      .tag { top:7px;left:7px;font-size:.75rem; }
       .steps { gap:9px; }
       .step { padding:15px; }
       .step h3 { font-size:1rem; }
@@ -330,7 +333,7 @@
   <aside class="announcement" aria-label="Aviso">Entrega gratis en clase · Pago por SINPE Móvil · Envíos a todo el país</aside>
   <header class="header">
     <div class="wrap navrow">
-      <a class="brand" href="#inicio" aria-label="Emily Natación, inicio"><picture><source srcset="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily-blanco.webp" media="(prefers-color-scheme: dark)"><img src="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily.webp" width="758" height="384" alt="Emily Natación"></picture></a>
+      <a class="brand" href="#inicio" aria-label="Emily Natación, inicio"><picture><source srcset="assets/logo-emily-blanco-sm.webp" media="(prefers-color-scheme: dark)"><img src="assets/logo-emily-sm.webp" width="240" height="122" alt="Emily Natación"></picture></a>
       <nav class="navlinks" aria-label="Navegación principal">
         <a href="#tienda">Tienda</a><a href="clases.html">Clases</a><a href="entrenadora.html">La profe</a><a href="contacto.html">Contacto</a>
       </nav>
@@ -350,7 +353,7 @@
         <a class="btn btn-lila" href="#tienda">Ver productos <span aria-hidden="true">→</span></a>
       </div>
       <div class="pool-panel" aria-label="Producto destacado">
-        <img class="hero-kids" src="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/emily-kids.webp" width="369" height="455" alt="" aria-hidden="true">
+        <img class="hero-kids" fetchpriority="high" src="assets/emily-kids-sm.webp" width="280" height="346" alt="" aria-hidden="true">
         <article class="feature-card">
           <div class="feature-art" id="feature-art"></div>
           <div class="feature-foot">
@@ -374,7 +377,7 @@
         <div class="section-head"><div><h2>Tienda</h2><p>Equipo que podés usar en tus clases y entrenamientos.</p></div></div>
         <p id="shop-orders-status" role="status" class="cart-test-notice" hidden></p>
         <button id="shop-orders-retry" class="btn btn-outline" type="button" data-action="retry-products" hidden>Volver a consultar pedidos</button>
-        <a class="kids-band" href="#tienda" data-audience="Niños"><img src="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/emily-kids.webp" width="369" height="455" alt="Emily Kids" loading="lazy" decoding="async"><span><strong>Emily Kids</strong> Gafas, gorras y trajes de baño para los más pequeños.</span><span class="btn btn-rosa">Ver lo de niños</span></a>
+        <a class="kids-band" href="#tienda" data-audience="Niños"><img src="assets/emily-kids-sm.webp" width="280" height="346" alt="Emily Kids" loading="lazy" decoding="async"><span><strong>Emily Kids</strong> Gafas, gorras y trajes de baño para los más pequeños.</span><span class="btn btn-rosa">Ver lo de niños</span></a>
         <div class="filters">
           <div class="filter-row categories" id="category-filters" aria-label="Categorías"></div>
           <div class="filter-row">
@@ -387,7 +390,7 @@
         <form class="rec-shop" id="rec-productos" hidden><div><strong>¿No sabés qué elegir?</strong><p>Contanos para quién es y qué necesitás, y te sugerimos productos.</p></div><div class="rec-shop-row"><input name="necesidad" required maxlength="500" placeholder="Ej.: mi hijo de 7 años empieza clases y se le empañan las gafas" aria-label="Describí lo que necesitás"><button class="btn btn-lila" type="submit">Recomendarme</button></div><div id="rec-out" aria-live="polite"></div></form>
         <div class="filter-summary"><p class="results" id="result-count" aria-live="polite"></p><button class="btn btn-outline" type="button" data-action="clear-filters" hidden>Quitar filtros</button></div>
         <div class="grid" id="product-grid"></div>
-        <div id="catalog-status" role="status"></div>
+        <div id="catalog-status" role="status" class="is-loading"><p>Cargando catálogo…</p></div>
         <div class="empty" id="empty-state" hidden><h3>No encontramos productos</h3><p>Probá con otra búsqueda o quitá los filtros.</p></div>
       </div>
     </section>
@@ -409,7 +412,7 @@
         <article class="teacher-card">
           <div class="teacher-photo">
             <div>
-              <img src="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily-blanco.webp" width="758" height="384" alt="Emily Natación" loading="lazy" decoding="async">
+              <img src="assets/logo-emily-blanco.webp" width="758" height="384" alt="Emily Natación" loading="lazy" decoding="async">
             </div>
           </div>
           <div class="teacher-copy">
@@ -437,7 +440,7 @@
   <footer>
     <div class="wrap">
       <div class="footer-row">
-        <div><a class="brand" href="#inicio"><picture><source srcset="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily-blanco.webp" media="(prefers-color-scheme: dark)"><img src="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily.webp" width="758" height="384" alt="Emily Natación"></picture></a><div class="fineprint">Tienda de natación en Costa Rica</div></div>
+        <div><a class="brand" href="#inicio"><picture><source srcset="assets/logo-emily-blanco-sm.webp" media="(prefers-color-scheme: dark)"><img src="assets/logo-emily-sm.webp" width="240" height="122" alt="Emily Natación"></picture></a><div class="fineprint">Tienda de natación en Costa Rica</div></div>
         <nav class="footer-links" aria-label="Enlaces del pie"><a href="#tienda">Tienda</a><a href="#como-comprar">Cómo comprar</a><a href="entrenadora.html">La profe</a><a href="#preguntas">Preguntas</a><a href="contacto.html">Contacto</a><a href="clases.html">Clases de natación</a><a href="https://www.instagram.com/emily.natacion" target="_blank" rel="noopener">Instagram @emily.natacion</a><a href="privacidad.html">Privacidad y cambios</a></nav>
       </div>
     </div>
@@ -609,6 +612,7 @@
       const status=$("#catalog-status");
       const filtered=state.category!=="todo"||state.audience!=="Todos"||state.recommended||state.search||state.size||state.color;
       $('[data-action="clear-filters"]').hidden=!filtered;
+      status.classList.toggle("is-loading",catalogStatus==="loading");
       status.innerHTML=catalogStatus==="loading"?"<p>Cargando catálogo…</p>":catalogStatus==="error"?'<p>No pudimos cargar el catálogo.</p><button type="button" class="btn btn-outline" data-action="retry-products">Reintentar</button>':PRODUCTS.length?"":"<p>Por ahora no hay productos disponibles.</p>";
       const list=PRODUCTS.filter(p=>(state.category==="todo"||p.cat===state.category)&&(state.audience==="Todos"||p.para==="Todos"||p.para===state.audience)&&(!state.recommended||p.tag==="recomendado")&&(!state.size||(p.tallas||[]).includes(state.size))&&(!state.color||p.colores.includes(state.color))&&(`${p.nombre} ${p.corto} ${p.cat} ${p.colores.join(" ")}`.toLowerCase().includes(state.search.toLowerCase())));
       $("#product-grid").innerHTML=list.map(productCard).join("");
@@ -753,7 +757,7 @@
       }
       if(button){const old=button.textContent;button.textContent=copied?"Copiado":"Seleccioná y copiá";setTimeout(()=>button.textContent=old,1800);}
     }
-    function renderFeature() { const p=findProduct("kit"); $(".pool-panel").hidden=!p; if(!p)return; $("#feature-art").innerHTML=productArtwork(p,p.colores[0],"feature");$("#feature-price").textContent=money(p.precio); }
+    function renderFeature() { const p=findProduct("kit"); $(".pool-panel").hidden=!p&&catalogStatus!=="loading"; /* mientras carga se mantiene visible para no mover la página */ if(!p)return; $("#feature-art").innerHTML=productArtwork(p,p.colores[0],"feature");$("#feature-price").textContent=money(p.precio); }
 
     document.addEventListener("error",event=>{
       const image=event.target;
