@@ -24,13 +24,14 @@ The gear and the classes come from the same coach: every product is one Emily us
 
 ## Capabilities and Constraints
 - Static site on GitHub Pages (`index.html` store, `clases.html` classes); data and auth in Supabase (`supabase/schema.sql`, RLS + RPCs). No build step.
-- Spanish from Costa Rica, "usted".
+- Español de Costa Rica, con voseo: el sitio le habla de vos a quien lo usa ("Hacé tu pedido", "Escribile a Emily", "Consultá la disponibilidad").
 - Open: real product list and prices, real schedule, plan prices, pool location, how at-home private lessons are scheduled (address and travel zone are coordinated by WhatsApp for now).
 
 ## Brand Commitments
 - Name: Emily Natación (replaces the earlier working name "Brazada"). Kids sub-brand: Emily Kids (mascot: girl in a shark hoodie), used for everything aimed at children.
 - Brandbook: `~/Downloads/Brandbook Emily Natacion.pdf` (logos, safe areas, misuse, palette, typography Poppins + Playfair, wave elements). Logo font Ziclets is for the logo only.
 - Instagram: https://www.instagram.com/emily.natacion
+- SEO local: Curridabat, Tres Ríos y alrededores. JSON-LD (`SportsActivityLocation` + `Person` + `WebSite`) en `index.html`, `clases.html` y `entrenadora.html`, con `areaServed` Curridabat y Tres Ríos, teléfono +506 8330-7672 y lugar "Condominio Distrito San Juan". Sin dirección postal inventada: no hay una en el sitio.
 - Voice: warm, encouraging, educational coach ("ya estás en el top de personas que dominan un medio acuático").
 
 ## Evidence on Hand

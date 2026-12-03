@@ -35,8 +35,8 @@ for path in sorted(root.glob("*.html")):
     directives = (
         "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; "
         f"script-src {' '.join(script_sources)}; "
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-        "font-src https://fonts.gstatic.com; "
+        "style-src 'self' 'unsafe-inline'; "
+        "font-src 'self'; "
         f"img-src 'self' data: blob: {supabase}; connect-src 'self' {supabase}; manifest-src 'self'"
     )
     html, count = re.subn(

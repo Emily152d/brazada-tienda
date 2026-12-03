@@ -2,70 +2,123 @@
 <html lang="es-CR">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://zdrtfhnppwvoxnphfnkg.supabase.co; connect-src 'self' https://zdrtfhnppwvoxnphfnkg.supabase.co; manifest-src 'self'">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-OoXvAjNkQm5NUEeTU5jBH6RNAL85DOC4bzZTkQU7jr4='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://zdrtfhnppwvoxnphfnkg.supabase.co; connect-src 'self' https://zdrtfhnppwvoxnphfnkg.supabase.co; manifest-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Conocé a Emily Duncan, entrenadora de natación en Costa Rica. Clases personalizadas y preparación para aguas abiertas.">
   <link rel="canonical" href="https://emilynatacion.com/entrenadora.html">
-  <link rel="icon" href="assets/icono-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icono-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icono-oscuro-192.png" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="profile">
+  <meta property="og:site_name" content="Emily Natación">
+  <meta property="og:locale" content="es_CR">
   <meta property="og:title" content="Emily Duncan · Entrenadora de natación">
   <meta property="og:description" content="Clases personalizadas de natación en Costa Rica y preparación para aguas abiertas.">
   <meta property="og:url" content="https://emilynatacion.com/entrenadora.html">
-  <meta property="og:image" content="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/og-emily.jpg">
+  <meta property="og:image" content="https://emilynatacion.com/assets/og-emily.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Logo de Emily Natación y Emily Kids sobre fondo celeste con ondas">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="apple-touch-icon" href="assets/icono-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Emily Natación">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#00BDD6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#040205">
   <title>Emily Duncan · Entrenadora de natación</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/poppins-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/marca.css">
   <style>
-    :root { color-scheme: light dark; --bg:#fffaff; --surface:#f5eafa; --ink:#261833; --muted:#574761; --accent:#712795; --line:#dfc7e7; }
-    @media (prefers-color-scheme:dark) { :root { --bg:#160f23; --surface:#211632; --ink:#f7edff; --muted:#ccbbd9; --accent:#edb9ff; --line:#503760; } }
+    :root { color-scheme:light; --bg:#F3FBFD; --surface:#FFFFFF; --tile:#E3F6FA; --ink:#040205; --muted:#5B5370; --line:#D6EAF0; --lila:#6A2C95; --on-lila:#FFFFFF; --agua:#00BDD6; --lila-ink:#6A2C95; --agua-ink:#00707F; --lila-soft:#F2E8F8; --agua-soft:#DDF6F9; --on-accent:#040205; --rosa:#FF4DA4; --rosa-ink:#B0105F; --rosa-soft:#FFE3F1; --serif:"Playfair Display","Playfair fallback",Georgia,serif; --display:"Poppins","Poppins fallback",Arial,sans-serif; --header-bg:#00BDD6; --header-ink:#040205; --header-ink-hover:#472796; }
+    @media (prefers-color-scheme:dark) { :root { color-scheme:dark; --bg:#472796; --surface:#040205; --tile:#040205; --ink:#FFFFFF; --muted:#88B8E5; --line:#9C22C0; --lila:#9C22C0; --on-lila:#FFFFFF; --lila-ink:#FFF2C1; --agua:#00BDD6; --agua-ink:#00CAF2; --lila-soft:#6A2C95; --agua-soft:#472796; --on-accent:#040205; --rosa:#FF4DA4; --rosa-ink:#FF4DA4; --rosa-soft:#040205; --header-bg:#040205; --header-ink:#88B8E5; --header-ink-hover:#FFF2C1; } }
     * { box-sizing:border-box; }
-    body { margin:0; font:1.05rem/1.55 Outfit,system-ui,sans-serif; color:var(--ink); background:var(--bg); }
+    body { margin:0; font:500 1.05rem/1.55 "Poppins","Poppins fallback",Arial,sans-serif; color:var(--ink); background:var(--bg); }
     .wrap { width:min(1110px,100% - 2rem); margin-inline:auto; }
-    header { border-bottom:1px solid var(--line); }
+    header { background:var(--header-bg); border-bottom:1px solid color-mix(in srgb,var(--header-ink) 14%,transparent); }
     header .wrap, footer .wrap, nav, .actions { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; }
     header .wrap, footer .wrap { justify-content:space-between; padding-block:.8rem; }
     header img { display:block; width:105px; height:auto; }
-    a { color:var(--accent); text-underline-offset:.18em; }
-    a:focus-visible { outline:3px solid var(--accent); outline-offset:4px; border-radius:3px; }
+    a { color:var(--lila-ink); text-underline-offset:.18em; }
+    a:focus-visible { outline:3px solid var(--agua); outline-offset:4px; border-radius:3px; }
     nav a, footer a { padding-block:.4rem; }
+    header nav a { color:var(--header-ink); }
+    header nav a:hover { color:var(--header-ink-hover); }
+    footer a { color:var(--header-ink); }
+    footer a:hover { color:var(--header-ink-hover); }
     .hero { padding-block:clamp(3rem,9vw,7rem); display:grid; grid-template-columns:minmax(0,1.25fr) minmax(235px,.75fr); gap:clamp(1.5rem,5vw,5rem); align-items:center; }
     h1,h2,h3,p { margin:0; }
     h1 { font-size:clamp(3rem,8vw,6rem); line-height:.96; letter-spacing:-.055em; text-wrap:balance; }
+    h1 em { font-family:var(--serif); font-weight:600; letter-spacing:0; color:var(--lila-ink); }
     h2 { font-size:clamp(1.8rem,4vw,2.7rem); line-height:1.05; letter-spacing:-.032em; }
-    .eyebrow { font-weight:800; color:var(--accent); margin-bottom:1rem; }
+    .eyebrow { font-weight:800; color:var(--lila-ink); margin-bottom:1rem; }
     .intro { max-width:46ch; font-size:clamp(1.13rem,2.5vw,1.36rem); color:var(--muted); margin:1.25rem 0 1.5rem; }
-    .button { border-radius:999px; padding:.6rem 1.15rem; font-weight:700; background:var(--accent); color:var(--bg); text-decoration:none; }
-    .brand-panel { min-height:275px; display:grid; place-items:center; padding:2.5rem; border-radius:28px; background:linear-gradient(155deg,#151d3c,#432158); border:1px solid var(--line); }
+    .button { border-radius:999px; padding:.6rem 1.15rem; font-weight:700; background:var(--lila); color:var(--on-lila); text-decoration:none; }
+    .brand-panel { min-height:275px; display:grid; place-items:center; padding:2.5rem; border-radius:28px; background:var(--lila); border:1px solid var(--line); }
     .brand-panel img { width:min(100%,250px); height:auto; }
     .results { margin-bottom:clamp(3rem,7vw,5rem); }
     .results > p, .sources { margin-top:.85rem; }
-    .results .options strong { display:block; color:var(--accent); font-size:1.55rem; }
+    .results .options strong { display:block; color:var(--lila-ink); font-size:1.55rem; }
     .sources { display:flex; flex-wrap:wrap; gap:.6rem 1.25rem; }
     .lessons { padding-bottom:clamp(3rem,7vw,5rem); }
     .options { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; margin-top:1.2rem; }
     .options article { background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:1.25rem; }
     .options p { color:var(--muted); margin-top:.4rem; }
-    footer { border-top:1px solid var(--line); color:var(--muted); }
+    footer { background:var(--header-bg); border-top:1px solid color-mix(in srgb,var(--header-ink) 14%,transparent); color:var(--header-ink); }
     @media (max-width:660px) { .hero,.options { grid-template-columns:1fr; } .brand-panel { min-height:175px; } }
   </style>
   <link rel="stylesheet" href="assets/usabilidad.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SportsActivityLocation",
+        "@id": "https://emilynatacion.com/clases.html#negocio",
+        "name": "Emily Natación",
+        "description": "Clases de natación con la profe Emily Duncan en Curridabat, Tres Ríos y alrededores: bebés, niños, adultos y adultos mayores. Clases a domicilio y en Condominio Distrito San Juan.",
+        "url": "https://emilynatacion.com/clases.html",
+        "telephone": "+50683307672",
+        "areaServed": [
+          { "@type": "City", "name": "Curridabat" },
+          { "@type": "City", "name": "Tres Ríos" }
+        ],
+        "sameAs": ["https://www.instagram.com/emily.natacion"],
+        "founder": { "@id": "https://emilynatacion.com/entrenadora.html#emily" }
+      },
+      {
+        "@type": "Person",
+        "@id": "https://emilynatacion.com/entrenadora.html#emily",
+        "name": "Emily Duncan",
+        "jobTitle": "Entrenadora de natación",
+        "url": "https://emilynatacion.com/entrenadora.html",
+        "sameAs": ["https://www.instagram.com/emily.natacion"]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://emilynatacion.com/#sitio",
+        "name": "Emily Natación",
+        "url": "https://emilynatacion.com/",
+        "inLanguage": "es-CR"
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
   <header><div class="wrap">
-    <a href="index.html"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily-blanco.webp"><img width="758" height="384" alt="Emily Natación, inicio" src="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily.webp"></picture></a>
+    <a href="index.html"><img width="240" height="122" alt="Emily Natación, inicio" src="assets/logo-emily-blanco-sm.webp"></a>
     <nav aria-label="Navegación principal"><a href="index.html#tienda">Tienda</a><a href="clases.html">Clases</a><a href="entrenadora.html" aria-current="page">La profe</a><a href="contacto.html">Contacto</a></nav>
   </div></header>
   <main id="main" tabindex="-1" class="wrap">
     <section class="hero">
       <div>
         <p class="eyebrow">Entrenadora de natación en Costa Rica</p>
-        <h1>Emily Duncan</h1>
+        <h1 id="emily">Emily <em>Duncan</em></h1>
         <p class="intro">Desde familiarizarte con el agua hasta prepararte para nadar en aguas abiertas, Emily adapta las clases a tu etapa, experiencia y objetivos.</p>
         <div class="actions"><a class="button" href="clases.html">Ver clases y disponibilidad</a><a href="https://www.instagram.com/emily.natacion/">Seguí a Emily en Instagram</a></div>
       </div>
-      <div class="brand-panel"><img width="758" height="384" alt="" src="https://zdrtfhnppwvoxnphfnkg.supabase.co/storage/v1/object/public/imagenes-publicas/logo-emily-blanco.webp"></div>
+      <div class="brand-panel"><img width="240" height="122" alt="" src="assets/logo-emily-blanco-sm.webp"></div>
     </section>
     <section class="lessons" aria-labelledby="lessons">
       <h2 id="lessons">Cómo podés entrenar con Emily</h2>
