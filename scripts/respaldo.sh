@@ -12,7 +12,7 @@ PYTHON=${EMILY_BACKUP_PYTHON:-/usr/bin/python3}
 BASE=${EMILY_BACKUP_DIR:-"$HOME/Respaldos/emily-natacion"}
 STAMP=$(date +%Y-%m-%d-%H%M%S)
 DEST="$BASE/$STAMP"
-TABLES="class_types schedule plans packages profiles students bookings payments products booking_settings contact_messages recommendation_requests store_orders contact_notification_cursor weekly_class_summaries store_settings"
+TABLES="class_types schedule plans packages profiles students bookings payments products booking_settings contact_messages recommendation_requests store_orders contact_notification_cursor weekly_class_summaries store_settings store_order_link_history public_submission_quota"
 
 if [ -n "${EMILY_BACKUP_DB_URL:-}" ]; then
   set -- --db-url "$EMILY_BACKUP_DB_URL"
@@ -44,7 +44,7 @@ cd "$WORK"
   printf "'storage_objects',(select coalesce(jsonb_agg(jsonb_build_object('bucket_id',bucket_id,'name',name,'mime',metadata->>'mimetype','size',metadata->>'size')), '[]'::jsonb) from storage.objects)"
   printf ') as snapshot\n'
 } > snapshot.sql
-"$SUPABASE" db query "$@" --yes --output-format json --file snapshot.sql > supabase.json
+"$SUPABASE" db query "$@" --yes --output-format json --file "$WORK/snapshot.sql" > supabase.json
 
 "$PYTHON" - "$TABLES" <<'PY'
 import hashlib, json, os, sys, urllib.parse, urllib.request

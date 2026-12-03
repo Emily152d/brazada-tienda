@@ -28,6 +28,9 @@ src = Path(sys.argv[1])
 db, api, key = os.environ["EMILY_RESTORE_DB_URL"], os.environ["EMILY_RESTORE_API_URL"].rstrip("/"), os.environ["EMILY_RESTORE_SERVICE_KEY"]
 force = os.environ.get("EMILY_RESTORE_FORCE") == "1"
 tables = [f"public.{t}" for t in "class_types schedule plans packages profiles students bookings payments products booking_settings contact_messages recommendation_requests store_orders contact_notification_cursor weekly_class_summaries store_settings".split()]
+added_tables = ("store_order_link_history", "public_submission_quota")
+tables.extend(f"public.{t}" for t in added_tables)
+counts = json.loads((src / "conteos.json").read_text())
 
 def query(sql):
     # db query ejecuta un solo comando por archivo: todo va dentro de un bloque DO (una transacción).
@@ -68,18 +71,26 @@ for m in meta:
     if m["seq"]:
         seqs.append((m["t"], m["c"]))
 
-# 3. Un solo bloque (una transacción). Las cuentas entran primero; su disparador crea perfiles de relleno, que se
-#    descartan al vaciar las tablas públicas. Los disparadores públicos (reglas de reserva) se apagan solo durante la carga.
+# 3. El alta recibe metadatos vacíos para no revalidar cuentas históricas. En la misma transacción recuperamos
+#    sus metadatos originales y sustituimos los perfiles provisionales por los del respaldo.
 body, tag = ["delete from auth.users;"], "r" + secrets.token_hex(6)
 def load(name):
-    rows = json.loads((src / (name.replace("public.", "").replace(".", "_") + ".json")).read_text())
+    file_name = name.replace("public.", "").replace(".", "_")
+    if file_name in added_tables and file_name not in counts and not (src / f"{file_name}.json").exists():
+        return
+    rows = json.loads((src / f"{file_name}.json").read_text())
     if not rows:
         return
     use = [c for c in cols[name] if c in rows[0]]
     lst = ", ".join(f'"{c}"' for c in use)
     blob = json.dumps(rows, ensure_ascii=False)
     assert f"${tag}$" not in blob
-    body.append(f"insert into {name} ({lst}) overriding system value select {lst} from jsonb_populate_recordset(null::{name}, ${tag}${blob}${tag}$::jsonb);")
+    source = f"jsonb_populate_recordset(null::{name}, ${tag}${blob}${tag}$::jsonb)"
+    restore_metadata = name == "auth.users" and "raw_user_meta_data" in use
+    values = lst.replace('"raw_user_meta_data"', "'{}'::jsonb") if restore_metadata else lst
+    body.append(f"insert into {name} ({lst}) overriding system value select {values} from {source};")
+    if restore_metadata:
+        body.append(f"update auth.users u set raw_user_meta_data = b.raw_user_meta_data from {source} b where u.id = b.id;")
 for name in ("auth.users", "auth.identities"):
     load(name)
 body += [f"alter table {t} disable trigger user;" for t in tables]
@@ -127,14 +138,27 @@ from pathlib import Path
 src = Path(sys.argv[1])
 new = next(p for p in Path(sys.argv[2]).iterdir() if p.name[:2] == "20")
 bad = []
-canon = lambda p: sorted(json.dumps(r, sort_keys=True) for r in json.loads(p.read_text()))
+counts_a, counts_b = (json.loads((d / "conteos.json").read_text()) for d in (src, new))
+added_tables = {"store_order_link_history", "public_submission_quota"}
+legacy = counts_a.keys().isdisjoint(added_tables)
+
+def canon(path):
+    rows = json.loads(path.read_text())
+    if legacy and path.name == "profiles.json":
+        for row in rows:
+            row.setdefault("privacy_version", None)
+            row.setdefault("privacy_accepted_at", None)
+    return sorted(json.dumps(row, sort_keys=True) for row in rows)
+
+for name in added_tables - counts_a.keys():
+    if not (src / f"{name}.json").exists():
+        counts_a[name] = 0
 for f in sorted(src.glob("*.json")):
     if f.name == "conteos.json":
         continue
     # Los archivos cuentan por su SHA-256 (storage_objects.json); las filas, por su contenido exacto.
     if canon(f) != canon(new / f.name):
         bad.append(f.name)
-counts_a, counts_b = (json.loads((d / "conteos.json").read_text()) for d in (src, new))
 for k in sorted(counts_a):
     print(f"{k:30} {counts_a[k]:>4} -> {counts_b.get(k)}")
 if counts_a != counts_b or bad:
