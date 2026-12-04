@@ -27,9 +27,10 @@ for path in sorted(root.glob("*.html")):
     script_sources = ["'self'", *hashes]
     if cdn in html:
         script_sources.append(cdn)
+        # defer se conserva: así el SDK no bloquea el primer pintado (LCP).
         html = re.sub(
             rf'<script src="{re.escape(cdn)}"[^>]*>',
-            f'<script src="{cdn}" integrity="{integrity}" crossorigin="anonymous">',
+            lambda tag: f'<script src="{cdn}"{" defer" if " defer" in tag[0] else ""} integrity="{integrity}" crossorigin="anonymous">',
             html,
         )
     directives = (

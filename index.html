@@ -2,7 +2,7 @@
 <html lang="es-CR">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-OoXvAjNkQm5NUEeTU5jBH6RNAL85DOC4bzZTkQU7jr4=' 'sha256-8d7D7oIBu4EYDkB/i6q4Mo42dC7zd4jkbGXMod2Yglc=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://zdrtfhnppwvoxnphfnkg.supabase.co; connect-src 'self' https://zdrtfhnppwvoxnphfnkg.supabase.co; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-OoXvAjNkQm5NUEeTU5jBH6RNAL85DOC4bzZTkQU7jr4=' 'sha256-ktB+R1JU7M5wm2htrsPM7HKbI70usPKUbISLZpKPGbM=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://zdrtfhnppwvoxnphfnkg.supabase.co; connect-src 'self' https://zdrtfhnppwvoxnphfnkg.supabase.co; manifest-src 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Gafas, gorras, tablas y equipo de natación recomendados por tu profe en Costa Rica. Hacé tu pedido por WhatsApp y pagá con SINPE Móvil.">
   <meta property="og:type" content="website">
@@ -508,8 +508,8 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
-  <script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" defer integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
+  <script type="module">
     "use strict";
 
     // Configuración del negocio: edite estos datos antes de publicar la tienda.
@@ -825,7 +825,7 @@
       }
       if(button){const old=button.textContent;button.textContent=copied?"Copiado":"Seleccioná y copiá";setTimeout(()=>button.textContent=old,1800);}
     }
-    function renderFeature() { const p=findProduct("kit"); $(".pool-panel").hidden=!p&&catalogStatus!=="loading"; /* mientras carga se mantiene visible para no mover la página */ if(!p)return; $("#feature-art").innerHTML=productArtwork(p,p.colores[0],"feature");$("#feature-price").textContent=money(p.precio); }
+    function renderFeature() { const p=findProduct("kit"); $(".pool-panel").style.visibility=!p&&catalogStatus!=="loading"?"hidden":""; /* visibility conserva el alto reservado (sin CLS) y saca el panel del foco y del lector */ if(!p)return; $("#feature-art").innerHTML=productArtwork(p,p.colores[0],"feature");$("#feature-price").textContent=money(p.precio); }
 
     document.addEventListener("error",event=>{
       const image=event.target;
